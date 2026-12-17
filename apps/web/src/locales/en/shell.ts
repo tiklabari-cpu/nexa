@@ -69,6 +69,7 @@ export const shell: Messages = {
   'shell.impersonation.end': 'End session',
   'shell.impersonation.ending': 'Ending…',
   'shell.subscribe': 'Subscribe',
+  'shell.trial.dismiss': 'Dismiss this notice',
   'shell.trial.ended': 'Your trial has ended — subscribe to start new conversations.',
   // The public pilot's strip (tm 257.15): nothing is on sale there, so the way on
   // is the contact address. `{email}` is made a mailto link by the strip itself.

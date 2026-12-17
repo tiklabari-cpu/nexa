@@ -11,7 +11,7 @@
  * so that branch is gone rather than kept as untested code.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useApiClient, useAuth, useBrand } from '../lib/auth-store.js';
 import { useDeployment } from '../lib/deployment.js';
@@ -257,11 +257,7 @@ function BillingTrialBanner(): ReactElement | null {
   const days = data.trial.days_remaining ?? 0;
 
   return (
-    <div
-      role="status"
-      data-testid="trial-badge"
-      className="flex items-center justify-center gap-2 border-b border-border bg-brand-500/10 px-4 py-1.5 text-xs text-content"
-    >
+    <TrialBar kind={readOnly ? 'ended' : 'remaining'}>
       <span aria-hidden="true">◈</span>
       <span>{readOnly ? t('shell.trial.ended') : t('shell.trial.remaining', { count: days })}</span>
       <NavLink
@@ -275,6 +271,50 @@ function BillingTrialBanner(): ReactElement | null {
       >
         {t('shell.subscribe')}
       </NavLink>
+    </TrialBar>
+  );
+}
+
+/**
+ * The trial bar's frame: the text, and a close button at the far right that hides it for the rest
+ * of the browser session. The choice is remembered per kind ("ended" is a different message from
+ * "N days left"), so dismissing the countdown does not hide the day the trial actually ends.
+ */
+const TRIAL_DISMISS_KEY = 'siyahtus.trialBar.dismissed';
+
+function TrialBar({ kind, children }: { kind: string; children: ReactNode }): ReactElement | null {
+  const t = useTranslate();
+  const [hidden, setHidden] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(TRIAL_DISMISS_KEY) === kind;
+    } catch {
+      return false;
+    }
+  });
+  if (hidden) return null;
+  return (
+    <div
+      role="status"
+      data-testid="trial-badge"
+      className="relative flex items-center justify-center gap-2 border-b border-border bg-brand-500/10 py-1.5 pl-4 pr-10 text-xs text-content"
+    >
+      {children}
+      <button
+        type="button"
+        aria-label={t('shell.trial.dismiss')}
+        data-testid="trial-badge-dismiss"
+        onClick={() => {
+          try {
+            sessionStorage.setItem(TRIAL_DISMISS_KEY, kind);
+          } catch {
+            /* private mode: it stays hidden until the next load */
+          }
+          setHidden(true);
+        }}
+        className="absolute right-2 top-1/2 inline-flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded text-base leading-none text-content-secondary hover:text-content"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
     </div>
   );
 }
@@ -315,11 +355,7 @@ function PilotTrialBanner(): ReactElement | null {
   const at = email ? sentence.indexOf(email) : -1;
 
   return (
-    <div
-      role="status"
-      data-testid="trial-badge"
-      className="flex items-center justify-center gap-2 border-b border-border bg-brand-500/10 px-4 py-1.5 text-xs text-content"
-    >
+    <TrialBar kind={readOnly ? 'ended' : 'remaining'}>
       <span aria-hidden="true">◈</span>
       <span>
         {email && at >= 0 ? (
@@ -334,7 +370,7 @@ function PilotTrialBanner(): ReactElement | null {
           sentence
         )}
       </span>
-    </div>
+    </TrialBar>
   );
 }
 

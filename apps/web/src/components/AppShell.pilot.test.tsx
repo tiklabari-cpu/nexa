@@ -121,6 +121,7 @@ function renderShell() {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   installFakeWebSocket();
   stubTrial();
   signInAs('owner', trialing(9));
@@ -150,6 +151,36 @@ describe('the shell in the public pilot (tm 257.2)', () => {
     );
     expect(within(banner).getByRole('link')).toHaveAttribute('href', MAILTO);
     expect(within(banner).queryByRole('link', { name: 'Subscribe' })).toBeNull();
+  });
+
+  it('closes the trial bar with the button at its right edge, and keeps it closed on a reload', async () => {
+    deployment.current = PILOT;
+    const user = userEvent.setup();
+    const { unmount } = renderShell();
+    const banner = await screen.findByTestId('trial-badge');
+    await user.click(within(banner).getByRole('button', { name: 'Dismiss this notice' }));
+    expect(screen.queryByTestId('trial-badge')).toBeNull();
+    unmount();
+
+    renderShell();
+    await screen.findByText('Inbox module');
+    expect(screen.queryByTestId('trial-badge')).toBeNull();
+  });
+
+  it('shows the "ended" bar again after only the countdown was closed', async () => {
+    deployment.current = PILOT;
+    const user = userEvent.setup();
+    const { unmount } = renderShell();
+    await user.click(
+      within(await screen.findByTestId('trial-badge')).getByRole('button', {
+        name: 'Dismiss this notice',
+      }),
+    );
+    unmount();
+
+    signInAs('owner', readOnly);
+    renderShell();
+    expect(await screen.findByTestId('trial-badge')).toHaveTextContent('has ended');
   });
 
   describe('the trial bar reaches every role (tm 257.15)', () => {

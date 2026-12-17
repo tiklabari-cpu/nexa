@@ -66,6 +66,7 @@ export const shell: Messages = {
   'shell.impersonation.end': 'Oturumu bitir',
   'shell.impersonation.ending': 'Bitiriliyor…',
   'shell.subscribe': 'Abone Ol',
+  'shell.trial.dismiss': 'Bu uyarıyı kapat',
   'shell.trial.ended': 'Deneme süreniz sona erdi — yeni sohbetler başlatmak için abone olun.',
   'shell.pilotTrial.remaining.one':
     'Pilot denemeniz {count} gün sonra bitiyor — devam için {email}.',

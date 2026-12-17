@@ -39,6 +39,7 @@ const TRANSLATED_FILES: readonly string[] = [
   'src/components/NotFoundPage.tsx',
   'src/components/PlatformStrip.tsx',
   'src/components/PreferenceControls.tsx',
+  'src/components/QrCode.tsx',
   'src/components/ReasonDialog.tsx',
   'src/components/settings/FormSaveBar.tsx',
   'src/components/settings/ConfirmHighRisk.tsx',

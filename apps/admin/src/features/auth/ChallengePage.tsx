@@ -12,6 +12,7 @@
  */
 import { useEffect, useState, type ReactElement } from 'react';
 import { ApiClientError, errorMessageKey } from '../../lib/api-client.js';
+import { QrCode } from '../../components/QrCode.js';
 import { useAuth } from '../../lib/auth-store.js';
 import { FieldError, compose, minLength, required, useForm } from '../../lib/form.js';
 import { useTranslate } from '../../lib/i18n.js';
@@ -149,6 +150,13 @@ function EnrollPanel(): ReactElement {
         </p>
       ) : (
         <form onSubmit={form.handleSubmit} noValidate className="flex flex-col gap-4">
+          <div className="flex flex-col items-center gap-2">
+            <QrCode
+              value={enrollment.otpauth_uri}
+              className="h-44 w-44 rounded-md border border-border"
+            />
+            <p className="text-center text-xs text-content-secondary">{t('auth.enroll.qrHint')}</p>
+          </div>
           <div>
             <p className="text-sm font-medium">{t('auth.enroll.secretLabel')}</p>
             <p

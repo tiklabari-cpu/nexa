@@ -206,6 +206,9 @@ describe('enrolling the authenticator', () => {
     expect(await screen.findByTestId('enroll-secret')).toHaveTextContent(
       'JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP',
     );
+    // The QR is drawn from the same otpauth URI as the link below it.
+    const qr = screen.getByRole('img', { name: 'QR code for your authenticator app' });
+    expect(qr.querySelector('path')?.getAttribute('d')?.length ?? 0).toBeGreaterThan(200);
     // The server replaces an unconfirmed secret on every call: two calls would leave the
     // operator typing a secret that is already dead.
     expect(fake.calls('/auth/totp/enroll')).toHaveLength(1);

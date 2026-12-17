@@ -29,6 +29,9 @@ export const auth: Messages = {
   'auth.enroll.title': 'Set up your authenticator',
   'auth.enroll.description':
     'Platform access needs a second factor. Add this account to an authenticator app, then confirm with a code.',
+  'auth.enroll.qrLabel': 'QR code for your authenticator app',
+  'auth.enroll.qrHint':
+    'Scan it with your authenticator app. If scanning fails, use the key below.',
   'auth.enroll.secretLabel': 'Secret key',
   'auth.enroll.secretHint': 'Type it into your authenticator app, or open the link below.',
   'auth.enroll.openLink': 'Open in the authenticator app',

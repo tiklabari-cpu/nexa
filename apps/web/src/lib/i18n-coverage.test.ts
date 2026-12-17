@@ -300,6 +300,7 @@ const TRANSLATED_FILES: readonly string[] = [
   'src/features/team/TeamAiAgentsPage.tsx',
   'src/features/team/TeamsPage.tsx',
   'src/components/ui/Banner.tsx',
+  'src/components/QrCode.tsx',
   'src/components/ui/Panel.tsx',
 ];
 

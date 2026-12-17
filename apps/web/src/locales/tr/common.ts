@@ -2,6 +2,7 @@ import type { Messages } from '../merge.js';
 
 /** Shared text — the ADR-06 error taxonomy rendered for a human. See the English file. */
 export const common: Messages = {
+  'common.qrCode': 'Doğrulayıcı uygulamanız için QR kod',
   'common.errors.account_exists': 'Bu e-posta adresine ait bir hesap zaten var.',
   'common.errors.ai_agent_exists': 'Bu çalışma alanının zaten bir AI ajanı var.',
   'common.errors.ai_config_revision_conflict':

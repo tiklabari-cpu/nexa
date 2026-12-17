@@ -487,6 +487,9 @@ describe('SignInPage enrollment from the refusal (S11-2FA-k)', () => {
     await submitCredentials();
     await userEvent.click(await screen.findByRole('button', { name: 'Set it up now' }));
     await screen.findByText(ENROLLMENT.secret);
+    expect(
+      screen.getByRole('img', { name: 'QR code for your authenticator app' }),
+    ).toBeInTheDocument();
   }
 
   it('carries the refusal’s own ticket into both enrollment calls', async () => {

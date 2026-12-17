@@ -42,6 +42,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 import { Card, ErrorNotice, Section } from '../../components/Page.js';
+import { QrCode } from '../../components/QrCode.js';
 import { Modal } from '../../components/ui/index.js';
 import { ApiClientError, errorMessageKey } from '../../lib/api-client.js';
 import { useApiClient, useAuth } from '../../lib/auth-store.js';
@@ -482,6 +483,10 @@ function EnrollmentModal({
       className="w-[28rem]"
     >
       <form onSubmit={form.handleSubmit} noValidate className="flex flex-col gap-3">
+        <QrCode
+          value={enrollment.otpauth_uri}
+          className="mx-auto h-40 w-40 rounded-md border border-border"
+        />
         <div className="flex flex-col gap-1">
           <span className="text-2xs font-medium uppercase tracking-wide text-content-tertiary">
             {t('settings.twoFactor.enroll.secretLabel')}

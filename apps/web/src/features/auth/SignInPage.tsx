@@ -6,6 +6,7 @@ import { ApiClientError } from '../../lib/api-client.js';
 import { authFailureMessage } from '../../lib/auth-flow-error.js';
 import { useDeployment } from '../../lib/deployment.js';
 import { usePageTitle } from '../../lib/document-title.js';
+import { QrCode } from '../../components/QrCode.js';
 import { LegalLinks } from './LegalLinks.js';
 import { ResendVerification } from './PublicPages.js';
 import { enumLabel } from '../../lib/enum-label.js';
@@ -806,6 +807,11 @@ function EnrollmentPanel({
       ) : enrollment ? (
         <>
           <p className="mb-3 text-sm text-content-secondary">{t('auth.signin.enroll.scanBody')}</p>
+
+          <QrCode
+            value={enrollment.otpauth_uri}
+            className="mx-auto mb-3 h-40 w-40 rounded-md border border-border"
+          />
 
           <div className="mb-3 flex flex-col gap-1">
             <span className="text-2xs font-medium uppercase tracking-wide text-content-tertiary">

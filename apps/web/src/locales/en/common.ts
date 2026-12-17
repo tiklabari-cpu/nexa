@@ -16,6 +16,7 @@ import type { Messages } from '../merge.js';
  * rejected — travels in `error.details`, not in the message.
  */
 export const common: Messages = {
+  'common.qrCode': 'QR code for your authenticator app',
   'common.errors.account_exists': 'That email address already has an account.',
   'common.errors.ai_agent_exists': 'This workspace already has an AI agent.',
   'common.errors.ai_config_revision_conflict':

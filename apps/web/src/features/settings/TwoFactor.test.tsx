@@ -186,6 +186,9 @@ describe('TwoFactor', () => {
       name: 'Set up two-factor authentication',
     });
     expect(setupDialog).toHaveTextContent('JBSWY3DPEHPK3PXP');
+    expect(
+      within(setupDialog).getByRole('img', { name: 'QR code for your authenticator app' }),
+    ).toBeInTheDocument();
 
     await userEvent.type(screen.getByLabelText('Authentication code'), '123456');
     await userEvent.click(screen.getByRole('button', { name: 'Verify & activate' }));

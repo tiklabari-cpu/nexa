@@ -13,8 +13,8 @@
  * prompted without echo at a terminal, the first line when piped — and never
  * from an argument, which would leave it in the shell history and the process
  * list. It connects as `siyahtus_platform` (`DATABASE_PLATFORM_URL`), with the
- * platform process's own boot rules. The authenticator is enrolled at the
- * first sign-in.
+ * platform process's own boot rules. The authenticator is optional (tm 482):
+ * set it up from the panel's My account menu after the first sign-in.
  */
 import { loadEnvFile } from '../../config/load-env-file.js';
 
@@ -102,7 +102,8 @@ async function main(): Promise<void> {
     );
     process.stderr.write(
       `platform:bootstrap-admin: ${admin.email} is the first superadmin. Sign in at ` +
-        `${platform.adminOrigin} and set up the authenticator; invite everyone else from there.\n`,
+        `${platform.adminOrigin}, set up the authenticator under My account (the destructive ` +
+        `actions want it), and invite everyone else from there.\n`,
     );
   } finally {
     await db.$disconnect();

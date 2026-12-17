@@ -2,9 +2,11 @@
  * `/platform/v1/auth/*` — operator sign-in, second factor and own sessions
  * (tm 389.4 · FR-ADMIN-01/02/03 · design.md §C auth).
  *
- *   POST /auth/login              password → a `password`-stage session          public
+ *   POST /auth/login              password → `password` session, or `active`     public
+ *                                 at once for an operator with no authenticator
  *   POST /auth/totp/enroll        a secret for an operator with no authenticator  enrollment
- *   POST /auth/totp/activate      confirm it: active session + recovery sheet     enrollment
+ *   POST /auth/totp/activate      confirm it: new token + recovery sheet          enrollment
+ *   POST /auth/totp/disable       password + code → the authenticator is off      active
  *   POST /auth/totp/verify        a code (or a recovery code) → active session    challenge
  *   POST /auth/totp/reverify      a fresh code for the destructive routes         active
  *   POST /auth/recovery/regenerate a new recovery sheet                           active, recentTotp
@@ -12,7 +14,11 @@
  *   GET  /auth/sessions           this operator's live sessions                   active
  *   DELETE /auth/sessions         end every other one                             active
  *   POST /auth/logout             end this one                                    any stage
- *   POST /auth/invite/accept      an invitation + password → `password` session   public
+ *   POST /auth/invite/accept      an invitation + password → `active` session     public
+ *
+ * The authenticator is optional (tm 482): `enroll`/`activate` work from an
+ * active session, `disable` takes it away again, and the destructive routes
+ * answer an operator without one `platform_totp_enrollment_required`.
  *
  * Every response that carries a token carries a new one: verify and activate
  * rotate it, so the password-stage token is worthless once a code is shown.
@@ -60,6 +66,7 @@ import { alertLocale, effectiveAlertKinds } from '../../services/platform/alerts
 import {
   badPlatformCode,
   PLATFORM_PASSWORD_MAX,
+  totpEnrollmentRequired,
   type ClientMeta,
   type PlatformSessionContext,
   type SignedIn,
@@ -79,9 +86,14 @@ const codeSchema = z.string().trim().min(1).max(32);
 
 const loginBody = z.object({ email: emailSchema, password: passwordSchema });
 const codeBody = z.object({ code: codeSchema });
+const activateBody = z.object({ code: codeSchema, password: passwordSchema.optional() });
 const verifyBody = z.union([
   z.object({ code: codeSchema }).strict(),
   z.object({ recovery_code: codeSchema }).strict(),
+]);
+const disableBody = z.union([
+  z.object({ password: passwordSchema, code: codeSchema }).strict(),
+  z.object({ password: passwordSchema, recovery_code: codeSchema }).strict(),
 ]);
 const alertPrefsBody = z
   .object({
@@ -302,19 +314,53 @@ export default async function platformAuthRoutes(
       },
     },
     async (request) => {
-      const body = parse(codeBody, request.body);
+      const body = parse(activateBody, request.body);
       const session = request.requirePlatformSession();
       await spendCodeAttempt(request, session);
-      const activated = await auth.activate(session, body.code);
+      const activated = await auth.activate(session, body.code, body.password);
       if (!activated) {
         await recordRefusal(request, 'admin.totp_failed', session.adminId, { step: 'activate' });
-        throw badPlatformCode();
+        // On an active session the password was part of the proof; which half
+        // failed is not said (tm 482).
+        throw session.stage === 'active'
+          ? ApiError.authentication('The password or the code is not valid.')
+          : badPlatformCode();
       }
       return {
         token: activated.token,
         session: activated.session,
         recovery_codes: activated.recoveryCodes,
       };
+    },
+  );
+
+  app.post(
+    '/auth/totp/disable',
+    { config: { platform: { self: true, audit: audited('admin.totp_disabled') } } },
+    async (request) => {
+      const body = parse(disableBody, request.body);
+      const session = request.requirePlatformSession();
+      if (!session.totpEnrolled) {
+        throw new ApiError('not_allowed', 'No authenticator is set up for this operator.');
+      }
+      // The password and the code both count against the code budget: a held
+      // session must not get uncounted guesses at either.
+      await spendCodeAttempt(request, session);
+      const method = 'code' in body ? 'totp' : 'recovery_code';
+      const disabled = await auth.disable(
+        session,
+        body.password,
+        'code' in body ? { code: body.code } : { recoveryCode: body.recovery_code },
+      );
+      if (!disabled) {
+        await recordRefusal(request, 'admin.totp_failed', session.adminId, {
+          step: 'disable',
+          method,
+        });
+        throw ApiError.authentication('The password or the code is not valid.');
+      }
+      request.platformAudit!.payload = { method, ended_sessions: disabled.endedSessions };
+      return { session: disabled.session, ended_sessions: disabled.endedSessions };
     },
   );
 
@@ -356,8 +402,9 @@ export default async function platformAuthRoutes(
     '/auth/totp/reverify',
     { config: { platform: { self: true, audit: audited('admin.totp_reverified') } } },
     async (request) => {
-      const body = parse(codeBody, request.body);
       const session = request.requirePlatformSession();
+      if (!session.totpEnrolled) throw totpEnrollmentRequired();
+      const body = parse(codeBody, request.body);
       await spendCodeAttempt(request, session);
       const refreshed = await auth.reverify(session, body.code);
       if (!refreshed) {

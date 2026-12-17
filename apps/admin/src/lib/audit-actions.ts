@@ -17,6 +17,7 @@ const ACTIONS: Record<PlatformAuditAction, true> = {
   'admin.totp_verified': true,
   'admin.totp_failed': true,
   'admin.totp_reverified': true,
+  'admin.totp_disabled': true,
   'admin.recovery_codes_regenerated': true,
   'admin.other_sessions_ended': true,
   'admin.alert_prefs_changed': true,

@@ -507,8 +507,9 @@ stopping one service and starting the other. Compose, `.env` and the built image
 The root panel (epic tm 389): the operators' own web app at `admin.<domain>` and its api,
 `platform-api`. It is separate from every workspace's panel: its own process
 (`node dist/src/platform.js`, port 4002), its own database role (`siyahtus_platform`,
-`BYPASSRLS`), its own contract and its own sign-in (password, then a mandatory authenticator
-code). The tenant pilot does not need it. Compose keeps both services behind
+`BYPASSRLS`), its own contract and its own sign-in (a password, then — for an operator who has
+turned it on under My account › Two-step verification — an authenticator code; optional since
+tm 482, but every destructive action still wants a fresh code). The tenant pilot does not need it. Compose keeps both services behind
 `--profile platform`; without the profile nothing listens on 4002 or 5175 and nothing above
 changes. Why it is built this way: [ADR-16](adr/platform-admin-panel.md).
 
@@ -536,15 +537,20 @@ changes. Why it is built this way: [ADR-16](adr/platform-admin-panel.md).
       not configure it — DNS and the Cloudflare account are the owner's — but the recommendation
       is firm: a self-hosted application covering the whole name, one Allow policy listing the
       operators' addresses, a short session. Access keeps the sign-in page itself away from the
-      internet; the panel's own password + authenticator and `PLATFORM_IP_ALLOWLIST` stay on
-      top of it, and none of the three replaces another. Turn on no Bypass rule for
+      internet; the panel's own password (+ authenticator, where an operator turned it on) and
+      `PLATFORM_IP_ALLOWLIST` stay on top of it, and none of the three replaces another. With
+      the authenticator optional (tm 482) Access is what stands between a leaked password and
+      the non-destructive pages. Turn on no Bypass rule for
       `/platform/*`: the SPA calls it from the same name, with the Access cookie.
 - [ ] Create the first operator once, from the host, with the stack up:
       `docker compose -f docker-compose.pilot.yml --profile platform exec platform-api node dist/src/services/platform/bootstrap-admin-run.js --email <address>`
       (`make platform-bootstrap-admin EMAIL=<address>` where `make` exists). The password is
       typed without echo, or taken from `PLATFORM_BOOTSTRAP_PASSWORD` in the shell, never from
       an argument. It refuses once any operator exists; everyone after is invited from the panel.
-      The authenticator is enrolled at the first sign-in, and the recovery codes shown there once.
+      The password alone signs them in (tm 482). Then turn on the authenticator under
+      **My account › Two-step verification** (QR code, a code, the recovery sheet shown once):
+      the destructive actions — operator invitations and roles, suspension, deletion,
+      maintenance, a full support session — answer "set up an authenticator first" without it.
 - [ ] On a **managed Postgres** (no compose database container), the role is yours to make and
       to arm: the migration grants `BYPASSRLS` only when it runs as a superuser. As one:
       `ALTER ROLE siyahtus_platform LOGIN PASSWORD '<generated>' BYPASSRLS`, then

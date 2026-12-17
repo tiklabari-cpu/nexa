@@ -39,8 +39,17 @@ export interface FakePlatformOptions {
   role?: PlatformRole;
   email?: string;
   region?: 'eu' | 'us';
-  /** Whether the operator already has an authenticator (`totp_verify`) or not (`totp_enroll`). */
+  /**
+   * Whether the operator already has an authenticator: the password is followed by a code
+   * (`totp_verify`). Without one the password alone opens an active session (`none`, tm 482).
+   */
   enrolled?: boolean;
+  /**
+   * The server before tm 482, for an operator with no authenticator: the password opens a
+   * `password`-stage session that owes an enrolment (`totp_enroll`). Such sessions may still be
+   * alive after the deploy, so the SPA keeps its screen for them.
+   */
+  legacyEnrollment?: boolean;
   /** The one code the server accepts. */
   goodCode?: string;
   /** The one recovery code the server accepts. */
@@ -139,16 +148,19 @@ export const DASHBOARD_HEALTH = {
   components: DASHBOARD_COMPONENTS,
 };
 
-function session(stage: 'password' | 'active'): Record<string, unknown> {
+function session(
+  stage: 'password' | 'active',
+  verified = stage === 'active',
+): Record<string, unknown> {
   return {
     id: '00000000-0000-4000-8000-000000000001',
     stage,
     created_at: NOW,
     expires_at: '2026-10-25T18:00:00.000Z',
     last_seen_at: NOW,
-    totp_verified_at: stage === 'active' ? NOW : null,
+    totp_verified_at: verified ? NOW : null,
     idle_timeout_s: 900,
-    recent_totp_until: stage === 'active' ? '2026-10-25T10:05:00.000Z' : null,
+    recent_totp_until: verified ? '2026-10-25T10:05:00.000Z' : null,
   };
 }
 
@@ -555,6 +567,8 @@ export interface FakePlatform {
   calls: (path: string) => RecordedRequest[];
   /** The token currently valid, by stage. */
   tokens: { password: string | null; active: string | null };
+  /** Whether the operator has an authenticator right now (enrolment and switch-off move it). */
+  isEnrolled: () => boolean;
   /** Make every later request with the active token a 401 (a session that ended). */
   endSession: () => void;
   /** Answer `path` with a fixed response from now on. */
@@ -577,7 +591,8 @@ export interface FakePlatform {
 export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatform {
   const role = options.role ?? 'superadmin';
   const email = options.email ?? 'ops@example.com';
-  const enrolled = options.enrolled ?? true;
+  let enrolled = options.enrolled ?? true;
+  const legacyEnrollment = options.legacyEnrollment ?? false;
   const goodCode = options.goodCode ?? '123456';
   const goodRecoveryCode = options.goodRecoveryCode ?? 'ABCDE-FGHJK';
   const password = options.password ?? 'correct horse battery staple';
@@ -616,13 +631,28 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
       id: '00000000-0000-4000-8000-0000000000aa',
       email,
       role,
-      totp_enrolled_at: NOW,
+      totp_enrolled_at: enrolled ? NOW : null,
       created_at: NOW,
     },
     permissions: platformPermissionsFor(role),
-    session: session(stage),
-    recovery_codes_remaining: 10,
+    session: session(stage, enrolled),
+    recovery_codes_remaining: enrolled ? 10 : 0,
   });
+
+  /** The session a password earns: a code owed, or active at once (tm 482). */
+  function signedIn(): Response {
+    issued += 1;
+    if (enrolled || legacyEnrollment) {
+      tokens.password = `pw-token-${issued}`;
+      return json(200, {
+        token: tokens.password,
+        next: enrolled ? 'totp_verify' : 'totp_enroll',
+        session: session('password'),
+      });
+    }
+    tokens.active = `active-token-${issued}`;
+    return json(200, { token: tokens.active, next: 'none', session: session('active', false) });
+  }
 
   function stageOf(token: string | null): 'password' | 'active' | null {
     if (token === null || dead.has(token)) return null;
@@ -653,25 +683,14 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
       if (input.email !== email || input.password !== password) {
         return problem(401, 'authentication', 'Invalid email or password.');
       }
-      issued += 1;
-      tokens.password = `pw-token-${issued}`;
-      return json(200, {
-        token: tokens.password,
-        next: enrolled ? 'totp_verify' : 'totp_enroll',
-        session: session('password'),
-      });
+      return signedIn();
     }
 
     if (method === 'POST' && path === '/auth/invite/accept') {
       const input = body as { token?: string; password?: string };
       if (input.token !== 'good-invite') return problem(401, 'authentication', 'Invalid invite.');
-      issued += 1;
-      tokens.password = `pw-token-${issued}`;
-      return json(200, {
-        token: tokens.password,
-        next: 'totp_enroll',
-        session: session('password'),
-      });
+      enrolled = false;
+      return signedIn();
     }
 
     if (method === 'POST' && path === '/auth/logout') {
@@ -683,7 +702,7 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
     if (stage === null) return problem(401, 'authentication', 'Sign in to continue.');
 
     if (method === 'POST' && path === '/auth/totp/enroll') {
-      if (stage !== 'password') return problem(403, 'not_allowed');
+      if (enrolled) return problem(409, 'two_factor_already_enabled');
       return json(200, {
         secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
         otpauth_uri: 'otpauth://totp/SiyahTus:ops@example.com?secret=JBSWY3DPEHPK3PXP',
@@ -691,7 +710,12 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
     }
 
     if (method === 'POST' && path === '/auth/totp/activate') {
-      if ((body as { code?: string }).code !== goodCode) return problem(401, 'authentication');
+      if (enrolled) return problem(409, 'two_factor_already_enabled');
+      const input = body as { code?: string; password?: string };
+      // On an active session the password is part of the proof (tm 482).
+      if (stage === 'active' && input.password !== password) return problem(401, 'authentication');
+      if (input.code !== goodCode) return problem(401, 'authentication');
+      enrolled = true;
       issued += 1;
       tokens.active = `active-token-${issued}`;
       tokens.password = null;
@@ -720,8 +744,23 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
     }
 
     if (method === 'POST' && path === '/auth/totp/reverify') {
+      if (!enrolled) return problem(403, 'platform_totp_enrollment_required');
       if ((body as { code?: string }).code !== goodCode) return problem(401, 'authentication');
       return json(200, { session: session('active') });
+    }
+
+    if (method === 'POST' && path === '/auth/totp/disable') {
+      if (stage !== 'active') return problem(403, 'platform_totp_required');
+      if (!enrolled) return problem(403, 'not_allowed');
+      const input = body as { password?: string; code?: string; recovery_code?: string };
+      const proof =
+        (input.code !== undefined && input.code === goodCode) ||
+        (input.recovery_code !== undefined && input.recovery_code === goodRecoveryCode);
+      if (input.password !== password || !proof) {
+        return problem(401, 'authentication', 'The password or the code is not valid.');
+      }
+      enrolled = false;
+      return json(200, { session: session('active', false), ended_sessions: 1 });
     }
 
     if (method === 'GET' && path === '/auth/me') {
@@ -857,6 +896,7 @@ export function createFakePlatform(options: FakePlatformOptions = {}): FakePlatf
     requests,
     calls: (path) => requests.filter((request) => request.path === path),
     tokens,
+    isEnrolled: () => enrolled,
     endSession() {
       for (const token of [tokens.active, tokens.password]) if (token) dead.add(token);
     },

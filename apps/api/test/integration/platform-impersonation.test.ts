@@ -275,6 +275,19 @@ describe('platform impersonation (tm 389.15)', () => {
       expect(session.impersonation.mode).toBe('full');
     });
 
+    it('refuses a full session to a superadmin with no authenticator — the code it stands on cannot be shown (tm 482)', async () => {
+      const bare = await createOperator(db, { role: 'superadmin', clock, enrolled: false });
+      tokens.set('superadmin', await openActiveSession(db, bare, clock));
+      await refused(
+        start({ mode: 'full' }, 'superadmin'),
+        403,
+        'platform_totp_enrollment_required',
+      );
+      // Read-only needs no code, and stays open to them.
+      const session = await started({}, 'superadmin');
+      expect(session.impersonation.mode).toBe('read_only');
+    });
+
     it('refuses what the tenant API would refuse to serve, and gates the route', async () => {
       await refused(start({ license_id: '999999' }), 404, 'not_found');
       await refused(start({ account_id: fx.b.agentAccountId }), 404, 'not_found');

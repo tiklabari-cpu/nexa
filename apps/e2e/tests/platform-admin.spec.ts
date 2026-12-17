@@ -1,6 +1,7 @@
 /**
  * The root (platform) panel, v1 (tm 389.6 · FR-ADMIN-01/02): an operator is created with the
- * bootstrap CLI, signs in, enrols the authenticator, sees the shell, and every screen on the way
+ * bootstrap CLI, signs in with the password alone (the authenticator is optional since tm 482),
+ * sees the shell, turns two-step verification on from My account, and every screen on the way
  * passes axe in both themes.
  *
  * It runs against the real thing: `platform-api` (its own process, as `siyahtus_platform`),
@@ -12,7 +13,8 @@
  * (contrast is only decidable here: jsdom has no computed colour).
  *
  * One (tm 391 · FR-ADMIN-04) works the operator directory: it invites an operator, who accepts from
- * the mailed link and enrols an authenticator, then changes their role and disables them. The next
+ * the mailed link, is signed in at once and sets up an authenticator from My account, then changes
+ * their role and disables them. The next
  * (tm 391 · FR-ADMIN-06) reads the signed trail the operations above left, verifies the chain,
  * exports a signed page, and works the operator's own security (sessions, a new recovery sheet).
  *
@@ -111,7 +113,7 @@ async function typePassword(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
 }
 
-test('creates the first superadmin, enrols the authenticator and opens the shell', async ({
+test('creates the first superadmin, signs in with the password alone, and turns two-step verification on', async ({
   page,
 }, testInfo) => {
   await bootstrapOperator();
@@ -125,18 +127,37 @@ test('creates the first superadmin, enrols the authenticator and opens the shell
 
   await typePassword(page);
 
-  // No authenticator yet: the password earned the right to set one up, not a session.
-  await expect(page.getByRole('heading', { name: 'Set up your authenticator' })).toBeVisible();
-  await expect(page.getByRole('navigation')).toHaveCount(0);
-  secret = (await page.getByTestId('enroll-secret').innerText()).replace(/\s+/g, '');
+  // No authenticator yet, and none needed to sign in (tm 482): the password opens the shell.
+  // The twelve pages a superadmin can open, on the dashboard.
+  const menu = page.getByRole('navigation', { name: 'Main menu' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('link')).toHaveCount(12);
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  await expect(page.getByText(`Signed in as ${OPERATOR.email}`)).toBeVisible();
+  await expect(page.getByTestId('platform-strip')).toContainText(/PLATFORM · (EU|US)/);
+  await expect(page).toHaveTitle(/^\[OPS\] Dashboard/);
+  await scanBothThemes(page, 'dashboard', testInfo);
+
+  // Two-step verification, from My account: off, then on with the QR code and its secret.
+  await page.getByRole('button', { name: 'My account' }).click();
+  await page.getByRole('button', { name: 'Two-step verification' }).click();
+  const setup = page.getByRole('dialog', { name: 'Two-step verification' });
+  await expect(setup.getByText(/^Off: your password alone signs you in\./)).toBeVisible();
+  await setup.getByRole('button', { name: 'Turn on' }).click();
+  secret = (await setup.getByTestId('enroll-secret').innerText()).replace(/\s+/g, '');
   expect(secret).toMatch(/^[A-Z2-7]{32}$/);
-  await scanBothThemes(page, 'enrolment', testInfo);
+  await expect(
+    setup.getByRole('img', { name: 'QR code for your authenticator app' }),
+  ).toBeVisible();
+  await scanBothThemes(page, 'two-step verification setup', testInfo);
 
   usedStep = stepOf();
-  await page.getByLabel('Code from the app').fill(totpCode(secret, usedStep));
-  await page.getByRole('button', { name: 'Activate' }).click();
+  await setup.getByLabel('Code from the app').fill(totpCode(secret, usedStep));
+  // On a signed-in session the password comes with the code (tm 482).
+  await setup.getByLabel('Password').fill(OPERATOR.password);
+  await setup.getByRole('button', { name: 'Activate' }).click();
 
-  // Signed in underneath, but held at the one-time recovery sheet.
+  // The one-time recovery sheet holds the shell back until the codes are saved.
   const sheet = page.getByRole('list', { name: 'Recovery codes' });
   await expect(sheet).toBeVisible();
   recoveryCodes = (await sheet.getByRole('listitem').allInnerTexts()).map((code) => code.trim());
@@ -148,16 +169,7 @@ test('creates the first superadmin, enrols the authenticator and opens the shell
   await expect(page.getByRole('button', { name: 'Continue to the panel' })).toBeDisabled();
   await page.getByLabel('I have saved these codes').check();
   await page.getByRole('button', { name: 'Continue to the panel' }).click();
-
-  // The shell: the twelve pages a superadmin can open, on the dashboard.
-  const menu = page.getByRole('navigation', { name: 'Main menu' });
   await expect(menu).toBeVisible();
-  await expect(menu.getByRole('link')).toHaveCount(12);
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
-  await expect(page.getByText(`Signed in as ${OPERATOR.email}`)).toBeVisible();
-  await expect(page.getByTestId('platform-strip')).toContainText(/PLATFORM · (EU|US)/);
-  await expect(page).toHaveTitle(/^\[OPS\] Dashboard/);
-  await scanBothThemes(page, 'dashboard', testInfo);
 
   // Navigating is client-side and the menu marks where the operator is.
   await menu.getByRole('link', { name: 'Audit' }).click();
@@ -611,7 +623,8 @@ test('works the operator directory: invites an operator, who accepts and enrols,
   await expect(pending.getByText(invitee)).toBeVisible();
   await scanBothThemes(page, 'admins directory with an invitation', testInfo);
 
-  // The invitee follows the mailed link, chooses a password and enrols an authenticator.
+  // The invitee follows the mailed link and chooses a password — which signs them in (tm 482) —
+  // then sets up an authenticator from My account.
   const mail = await waitForMail(request, invitee, 'invited to operate');
   // A browser context of their own: the operator's session lives in this tab's storage, and a
   // second tab of the same context would be handed it.
@@ -620,10 +633,18 @@ test('works the operator directory: invites an operator, who accepts and enrols,
   await joiner.goto(linkIn(mail, '/invite'));
   await joiner.getByLabel('Password').fill('e2e invitee password 1');
   await joiner.getByRole('button', { name: 'Accept and continue' }).click();
-  await expect(joiner.getByRole('heading', { name: 'Set up your authenticator' })).toBeVisible();
-  const joinerSecret = (await joiner.getByTestId('enroll-secret').innerText()).replace(/\s+/g, '');
-  await joiner.getByLabel('Code from the app').fill(totpCode(joinerSecret));
-  await joiner.getByRole('button', { name: 'Activate' }).click();
+  await expect(joiner.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  await joiner.getByRole('button', { name: 'My account' }).click();
+  await joiner.getByRole('button', { name: 'Two-step verification' }).click();
+  const joinerSetup = joiner.getByRole('dialog', { name: 'Two-step verification' });
+  await joinerSetup.getByRole('button', { name: 'Turn on' }).click();
+  const joinerSecret = (await joinerSetup.getByTestId('enroll-secret').innerText()).replace(
+    /\s+/g,
+    '',
+  );
+  await joinerSetup.getByLabel('Code from the app').fill(totpCode(joinerSecret));
+  await joinerSetup.getByLabel('Password').fill('e2e invitee password 1');
+  await joinerSetup.getByRole('button', { name: 'Activate' }).click();
   await joiner.getByLabel('I have saved these codes').check();
   await joiner.getByRole('button', { name: 'Continue to the panel' }).click();
   await expect(joiner.getByRole('navigation', { name: 'Main menu' })).toBeVisible();

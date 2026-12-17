@@ -14,6 +14,7 @@ export type PlatformRecoveryCodes = Schemas['PlatformRecoveryCodes'];
 export type PlatformSignIn = Schemas['PlatformSignIn'];
 export type PlatformTotpEnrollment = Schemas['PlatformTotpEnrollment'];
 export type PlatformTotpActivation = Schemas['PlatformTotpActivation'];
+export type PlatformTotpDisabled = Schemas['PlatformTotpDisabled'];
 export type PlatformTotpVerification = Schemas['PlatformTotpVerification'];
 export type PlatformSessionEnvelope = Schemas['PlatformSessionEnvelope'];
 export type PlatformMeta = Schemas['PlatformMeta'];

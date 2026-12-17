@@ -15,6 +15,21 @@ export const shell: Messages = {
   'shell.account.signedInAs': '{email} olarak giriş yapıldı',
   'shell.account.signOut': 'Çıkış yap',
   'shell.account.menu': 'Hesabım',
+  'shell.account.twoFactor.label': 'İki adımlı doğrulama',
+  'shell.account.twoFactor.title': 'İki adımlı doğrulama',
+  'shell.account.twoFactor.offBody':
+    'Kapalı: yalnızca parolanızla giriş yapıyorsunuz. Doğrulayıcı kodu isteyen işlemler — tam destek oturumu, operatör değişiklikleri, yeni kurtarma kodları — siz açana kadar kapalı kalır.',
+  'shell.account.twoFactor.onBody':
+    '{date} tarihinden beri açık: girişte paroladan sonra doğrulayıcı uygulamanızdaki kod istenir.',
+  'shell.account.twoFactor.onBodyUndated':
+    'Açık: girişte paroladan sonra doğrulayıcı uygulamanızdaki kod istenir.',
+  'shell.account.twoFactor.turnOn': 'Doğrulamayı aç',
+  'shell.account.twoFactor.turnOff': 'Doğrulamayı kapat',
+  'shell.account.twoFactor.offWarning':
+    'Kapatınca diğer tüm oturumlarınız sonlanır. Sonraki girişten itibaren yalnızca parolanız yeterli olur.',
+  'shell.account.twoFactor.password': 'Parola',
+  'shell.account.twoFactor.invalid': 'Parola ya da kod eşleşmedi.',
+  'shell.account.twoFactor.turnedOff': 'İki adımlı doğrulama kapatıldı.',
   'shell.account.recovery.label': 'Kurtarma kodlarını yenile',
   'shell.account.recovery.title': 'Kurtarma kodlarını yenile',
   'shell.account.recovery.body':

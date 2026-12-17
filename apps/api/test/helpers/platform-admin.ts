@@ -123,6 +123,31 @@ export async function openActiveSession(
   return token;
 }
 
+/**
+ * A `password`-stage session written directly — what an operator with no
+ * authenticator held between the password and the enrolment before tm 482
+ * made the password enough. Such sessions may still be alive after a deploy.
+ */
+export async function openPasswordStageSession(
+  db: PrismaClient,
+  operator: Pick<TestOperator, 'id'>,
+  clock: TestClock,
+): Promise<string> {
+  const token = generateToken();
+  const now = new Date(clock.now);
+  await db.platformSession.create({
+    data: {
+      adminId: operator.id,
+      tokenHash: hashToken(token),
+      stage: 'password',
+      createdAt: now,
+      lastSeenAt: now,
+      expiresAt: new Date(clock.now + 28_800 * 1000),
+    },
+  });
+  return token;
+}
+
 export const bearer = (token: string): Record<string, string> => ({
   authorization: `Bearer ${token}`,
 });

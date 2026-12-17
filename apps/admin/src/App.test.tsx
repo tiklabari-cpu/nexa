@@ -192,9 +192,26 @@ describe('the code step for an enrolled operator', () => {
   });
 });
 
-describe('enrolling the authenticator', () => {
-  it('asks for the secret once — even when the dev server runs every effect twice — and shows it', async () => {
+describe('an operator without an authenticator (tm 482)', () => {
+  it('is signed in by the password alone — no code screen, an active token in the tab', async () => {
     const fake = installFakePlatform({ enrolled: false });
+    const user = userEvent.setup();
+    renderApp();
+
+    await signInWithPassword(user);
+
+    expect(await screen.findByRole('navigation', { name: 'Main menu' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Enter your authenticator code' })).toBeNull();
+    expect(fake.calls('/auth/totp/verify')).toHaveLength(0);
+    expect(fake.calls('/auth/totp/enroll')).toHaveLength(0);
+    expect(globalThis.sessionStorage.getItem(SESSION_STORAGE_KEY)).toBe(fake.tokens.active);
+  });
+});
+
+// The sign-in enrolment screen stays for a password-stage session opened before tm 482.
+describe('enrolling the authenticator at sign-in (a session from before tm 482)', () => {
+  it('asks for the secret once — even when the dev server runs every effect twice — and shows it', async () => {
+    const fake = installFakePlatform({ enrolled: false, legacyEnrollment: true });
     const user = userEvent.setup();
     renderApp('/', { strict: true });
 
@@ -219,7 +236,7 @@ describe('enrolling the authenticator', () => {
   });
 
   it('holds the shell back behind the one-time recovery sheet', async () => {
-    const fake = installFakePlatform({ enrolled: false });
+    const fake = installFakePlatform({ enrolled: false, legacyEnrollment: true });
     const user = userEvent.setup();
     renderApp();
 
@@ -252,7 +269,7 @@ describe('enrolling the authenticator', () => {
   });
 
   it('turns a dead session into the sign-in page instead of retrying a code for ever', async () => {
-    const fake = installFakePlatform({ enrolled: false });
+    const fake = installFakePlatform({ enrolled: false, legacyEnrollment: true });
     const user = userEvent.setup();
     renderApp();
 
@@ -346,7 +363,7 @@ describe('the platform client', () => {
 });
 
 describe('invitations', () => {
-  it('reads the token from the fragment, drops it from the address bar, and goes on to enrolment', async () => {
+  it('reads the token from the fragment, drops it from the address bar, and signs the newcomer in (tm 482)', async () => {
     const fake = installFakePlatform({ enrolled: false });
     const user = userEvent.setup();
     globalThis.history.replaceState(null, '', '/invite#token=good-invite');
@@ -364,7 +381,7 @@ describe('invitations', () => {
     await user.type(screen.getByLabelText('Password'), 'a long enough password');
     await user.click(screen.getByRole('button', { name: 'Accept and continue' }));
 
-    expect(await screen.findByRole('heading', { name: 'Set up your authenticator' })).toBeVisible();
+    expect(await screen.findByRole('navigation', { name: 'Main menu' })).toBeVisible();
     expect(fake.calls('/auth/invite/accept')[0]!.body).toEqual({
       token: 'good-invite',
       password: 'a long enough password',
@@ -380,7 +397,7 @@ describe('invitations', () => {
     await user.type(await screen.findByLabelText('Password'), 'a long enough password');
     await user.click(screen.getByRole('button', { name: 'Accept and continue' }));
 
-    expect(await screen.findByRole('heading', { name: 'Set up your authenticator' })).toBeVisible();
+    expect(await screen.findByRole('navigation', { name: 'Main menu' })).toBeVisible();
     expect(fake.calls('/auth/invite/accept')[0]!.body).toMatchObject({ token: 'good-invite' });
     expect(globalThis.location.hash).toBe('');
   });

@@ -14,12 +14,16 @@ login:
     tags: [Auth]
     operationId: platformLogin
     x-platform-audit: admin.signed_in
-    summary: Sign in with a password — the first of two steps
+    summary: Sign in with a password — the whole sign-in, or the first of two steps
     description: |
-      Answers with a `password`-stage session: it reaches the second-factor
-      routes and `logout`, nothing else. `next` says which: `totp_enroll` for
-      an operator with no authenticator yet (the bootstrap superadmin, an
-      accepted invitation, a reset factor), `totp_verify` otherwise.
+      The authenticator is optional (tm 482). An operator with one gets a
+      `password`-stage session that reaches the second-factor routes and
+      `logout`, nothing else, and `next` is `totp_verify`. An operator without
+      one (the bootstrap superadmin, an accepted invitation, a reset or
+      switched-off factor) gets an `active` session at once and `next` is
+      `none`; its `totp_verified_at` is null, so the routes marked
+      `x-platform-recent-totp` answer 403 `platform_totp_enrollment_required`
+      until an authenticator is set up (`/auth/totp/enroll`).
 
       One 401 for an unknown address, a wrong password and a disabled
       operator. Ten failed attempts from one address within fifteen minutes
@@ -36,7 +40,7 @@ login:
           schema: { $ref: "../openapi.yaml#/components/schemas/PlatformLoginRequest" }
     responses:
       "200":
-        description: Password accepted; the second factor is owed
+        description: Password accepted; `next` says whether a code is still owed
         content:
           application/json:
             schema: { $ref: "../openapi.yaml#/components/schemas/PlatformSignIn" }
@@ -53,11 +57,13 @@ totpEnroll:
     x-platform-audit: admin.totp_enrollment_started
     summary: Start setting up the authenticator
     description: |
-      For a `password`-stage session of an operator with no authenticator.
-      Returns the secret and its `otpauth://` URI (shown once, as a QR code);
-      calling it again replaces a secret not yet confirmed. 409
-      `two_factor_already_enabled` once an authenticator is confirmed — a
-      superadmin resets it (`/admins/{adminId}/reset-two-factor`).
+      For a session of an operator with no authenticator — an `active` one
+      (the panel's own security dialog, tm 482) or a `password`-stage one
+      opened before tm 482. Returns the secret and its `otpauth://` URI (shown
+      once, as a QR code); calling it again replaces a secret not yet
+      confirmed. 409 `two_factor_already_enabled` once an authenticator is
+      confirmed — switch it off first (`/auth/totp/disable`), or a superadmin
+      resets it (`/admins/{adminId}/reset-two-factor`).
     x-platform-permission: self
     x-platform-stage: enrollment
     responses:
@@ -75,19 +81,26 @@ totpActivate:
     tags: [Auth]
     operationId: platformTotpActivate
     x-platform-audit: admin.totp_enrolled
-    summary: Confirm the authenticator — the session becomes active
+    summary: Confirm the authenticator — the session is active under a new token
     description: |
       A code from the app proves it holds the secret. The operator is enrolled,
       ten single-use recovery codes are issued (shown once), and the session
-      becomes `active` under a **new token** — the password-stage token stops
-      working.
+      is `active` under a **new token** with `totp_verified_at` now — the
+      token the enrolment started under stops working. From the next sign-in
+      on, the password is followed by a code.
+
+      On an `active` session the operator's `password` comes with the code: a
+      held session alone cannot bind an authenticator (whoever enrols one can
+      then show the fresh codes the destructive routes want). A missing or
+      wrong password is the same 401 as a wrong code, and counts against the
+      same hourly budget.
     x-platform-permission: self
     x-platform-stage: enrollment
     requestBody:
       required: true
       content:
         application/json:
-          schema: { $ref: "../openapi.yaml#/components/schemas/PlatformCodeRequest" }
+          schema: { $ref: "../openapi.yaml#/components/schemas/PlatformTotpActivateRequest" }
     responses:
       "200":
         description: Enrolled and signed in
@@ -98,6 +111,41 @@ totpActivate:
       "401": { $ref: "../openapi.yaml#/components/responses/Unauthorized" }
       "403": { $ref: "../openapi.yaml#/components/responses/Forbidden" }
       "409": { $ref: "../openapi.yaml#/components/responses/Conflict" }
+      "429": { $ref: "../openapi.yaml#/components/responses/TooManyRequests" }
+      "503": { $ref: "../openapi.yaml#/components/responses/RateLimitUnavailable" }
+
+totpDisable:
+  post:
+    tags: [Auth]
+    operationId: platformTotpDisable
+    x-platform-audit: admin.totp_disabled
+    summary: Switch the authenticator off for this operator
+    description: |
+      The operator's own choice (tm 482): the password and a code from the app
+      — or one of the recovery codes, for a lost phone. The secret and every
+      recovery code are deleted, every **other** session of this operator ends
+      (`ended_sessions`), and this one stays `active` with `totp_verified_at`
+      cleared. From the next sign-in on, the password alone opens the panel;
+      the routes marked `x-platform-recent-totp` answer 403
+      `platform_totp_enrollment_required` until an authenticator is set up
+      again. A wrong password or code is one 401; both count against the
+      operator's hourly code budget. 403 `not_allowed` when there is no
+      authenticator to switch off.
+    x-platform-permission: self
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../openapi.yaml#/components/schemas/PlatformTotpDisableRequest" }
+    responses:
+      "200":
+        description: Switched off
+        content:
+          application/json:
+            schema: { $ref: "../openapi.yaml#/components/schemas/PlatformTotpDisabled" }
+      "400": { $ref: "../openapi.yaml#/components/responses/BadRequest" }
+      "401": { $ref: "../openapi.yaml#/components/responses/Unauthorized" }
+      "403": { $ref: "../openapi.yaml#/components/responses/Forbidden" }
       "429": { $ref: "../openapi.yaml#/components/responses/TooManyRequests" }
       "503": { $ref: "../openapi.yaml#/components/responses/RateLimitUnavailable" }
 
@@ -141,6 +189,8 @@ totpReverify:
       Routes marked `x-platform-recent-totp` answer 403
       `platform_recent_totp_required` once the session's last code is five
       minutes old. A TOTP code here renews it; recovery codes are not accepted.
+      An operator with no authenticator gets 403
+      `platform_totp_enrollment_required` (tm 482).
     x-platform-permission: self
     requestBody:
       required: true
@@ -293,9 +343,9 @@ inviteAccept:
     description: |
       The token from the invitation mail's link (its fragment) and a password
       of at least 12 characters. The invited address becomes an operator with
-      the invited role and gets a `password`-stage session whose `next` is
-      `totp_enroll` — never an active one: the authenticator comes before
-      anything else. One 401 for an unknown, spent or expired invitation; 409
+      the invited role and no authenticator, and gets an `active` session
+      whose `next` is `none` (tm 482 — the authenticator is optional; set it
+      up from the panel). One 401 for an unknown, spent or expired invitation; 409
       `account_exists` if the address became an operator meanwhile. Counts
       against the same per-address budget as `login`.
     security: []
@@ -306,7 +356,7 @@ inviteAccept:
           schema: { $ref: "../openapi.yaml#/components/schemas/PlatformInviteAcceptRequest" }
     responses:
       "200":
-        description: Accepted; the authenticator is owed
+        description: Accepted and signed in
         content:
           application/json:
             schema: { $ref: "../openapi.yaml#/components/schemas/PlatformSignIn" }

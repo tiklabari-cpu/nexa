@@ -1,0 +1,18 @@
+-- The root panel's authenticator becomes optional (tm 482 · owner request
+-- 2026-12-17).
+--
+-- `platform_sessions_active_needs_totp_check` held the old rule in the
+-- database: an `active` session had shown a code (`totp_verified_at` set). An
+-- operator with no authenticator now signs in with the password alone and gets
+-- an `active` session with no code on it, and switching the authenticator off
+-- clears the code of the session that did it — both would break the CHECK.
+--
+-- What still stands on a code is enforced where it is decided: the
+-- `recentTotp` routes answer an operator without an authenticator
+-- `platform_totp_enrollment_required` (`plugins/platform-auth.ts`), and a
+-- `password`-stage session reaches nothing but the code step.
+--
+-- A relaxation only (CONVENTIONS §6.3): the code before this release never
+-- writes a row the dropped CHECK would have refused, so it runs unchanged on
+-- the new schema.
+ALTER TABLE "platform_sessions" DROP CONSTRAINT IF EXISTS "platform_sessions_active_needs_totp_check";

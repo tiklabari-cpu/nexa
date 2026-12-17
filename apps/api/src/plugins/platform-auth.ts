@@ -32,11 +32,16 @@
  *      the lookup, so an address spraying tokens is refused before it costs a
  *      query. A real session that has run out (absolute or idle) is deleted.
  *   4. Stage. A `password`-stage session reaches only the routes that say so;
- *      everywhere else it gets 403 `platform_totp_required` with `next`.
+ *      everywhere else it gets 403 `platform_totp_required` with `next`. Only
+ *      an operator with an authenticator gets one since tm 482 — without one,
+ *      the password opens an `active` session.
  *   5. Permission, from `PLATFORM_PERMISSIONS` (`@siyahtus/types`) — read on
  *      every request from the operator's current role, so a role change bites
  *      on the next request.
- *   6. `recentTotp` — 403 `platform_recent_totp_required` past five minutes.
+ *   6. `recentTotp` — 403 `platform_totp_enrollment_required` for an operator
+ *      with no authenticator (tm 482: it is optional, but a destructive route
+ *      still stands on a code), else 403 `platform_recent_totp_required` past
+ *      five minutes.
  *
  * The operator's id is bound to every log line the request writes
  * (`platform_admin_id`).
@@ -53,7 +58,11 @@ import type { Env } from '../config/env.js';
 import type { PlatformEnv } from '../config/platform-env.js';
 import { ApiError } from '../lib/api-error.js';
 import { decideIpAccess } from '../lib/ip-allowlist.js';
-import { PlatformAdminAuth, type PlatformSessionContext } from '../services/platform/admin-auth.js';
+import {
+  PlatformAdminAuth,
+  totpEnrollmentRequired,
+  type PlatformSessionContext,
+} from '../services/platform/admin-auth.js';
 import type { PlatformAuditRouteConfig } from '../services/platform/platform-audit.js';
 import { PlatformAdminDirectory } from '../services/platform/admin-directory.js';
 import { bindLogContext } from './log-context.js';
@@ -63,7 +72,8 @@ import { RateLimiter } from './rate-limit.js';
  * Which session stages a route admits. `active` is the default and the only
  * one a business route may have; the others exist for the sign-in itself.
  *
- *   enrollment  a password-stage session of an operator with no authenticator
+ *   enrollment  a session of an operator with no authenticator — active (set up
+ *               from the panel, tm 482) or password-stage (opened before it)
  *   challenge   a password-stage session of an operator who has one (show a code)
  *   any         either stage (sign-out)
  */
@@ -282,22 +292,19 @@ async function platformAuthPlugin(
     // 4. Stage.
     const stage = gate.stage ?? 'active';
     if (stage === 'active' && session.stage !== 'active') throw totpRequired(session);
-    if (stage === 'enrollment') {
-      if (session.totpEnrolled) {
-        throw new ApiError(
-          'two_factor_already_enabled',
-          'An authenticator is already set up for this operator.',
-        );
-      }
-      if (session.stage !== 'password') {
-        throw new ApiError('not_allowed', 'This session has already been verified.');
-      }
+    if (stage === 'enrollment' && session.totpEnrolled) {
+      throw new ApiError(
+        'two_factor_already_enabled',
+        'An authenticator is already set up for this operator.',
+      );
     }
     if (stage === 'challenge') {
-      if (!session.totpEnrolled) throw totpRequired(session);
+      // An active session has nothing left to show — with an authenticator or
+      // without one (tm 482: the password alone made it active).
       if (session.stage !== 'password') {
         throw new ApiError('not_allowed', 'This session has already been verified.');
       }
+      if (!session.totpEnrolled) throw totpRequired(session);
     }
 
     // 5. Permission.
@@ -307,7 +314,8 @@ async function platformAuthPlugin(
       });
     }
 
-    // 6. A recent code.
+    // 6. A recent code — which an operator with no authenticator cannot have.
+    if (gate.recentTotp && !session.totpEnrolled) throw totpEnrollmentRequired();
     if (gate.recentTotp && !auth.hasRecentTotp(session)) {
       throw new ApiError(
         'platform_recent_totp_required',

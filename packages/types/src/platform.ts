@@ -83,16 +83,19 @@ export type PlatformPermission = keyof typeof PLATFORM_PERMISSIONS;
 
 /**
  * A session is `password` from sign-in until the second factor is shown, then
- * `active`. Only an active session reaches a business route.
+ * `active`. Only an active session reaches a business route. An operator with
+ * no authenticator (it is optional since tm 482) is `active` from sign-in.
  */
 export const PLATFORM_SESSION_STAGES = ['password', 'active'] as const;
 export type PlatformSessionStage = (typeof PLATFORM_SESSION_STAGES)[number];
 
 /**
- * What a `password`-stage session has to do next: enrol an authenticator (an
- * operator who never has, or whose factor was reset) or show a code.
+ * What a session has to do after the password: nothing (`none` — an operator
+ * with no authenticator is active at once, tm 482) or show a code. `totp_enroll`
+ * is what a `password`-stage session of an operator with no authenticator owes —
+ * only one opened before tm 482 can be in that state.
  */
-export type PlatformNextStep = 'totp_enroll' | 'totp_verify';
+export type PlatformNextStep = 'none' | 'totp_enroll' | 'totp_verify';
 
 /**
  * How long a TOTP code keeps a session "recent" for the destructive routes

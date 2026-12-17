@@ -119,6 +119,8 @@ paths:
     $ref: "./paths/auth.yaml#/totpEnroll"
   /auth/totp/activate:
     $ref: "./paths/auth.yaml#/totpActivate"
+  /auth/totp/disable:
+    $ref: "./paths/auth.yaml#/totpDisable"
   /auth/totp/verify:
     $ref: "./paths/auth.yaml#/totpVerify"
   /auth/totp/reverify:
@@ -458,6 +460,23 @@ components:
           description: The six digits from the authenticator app; spaces and dashes are forgiven.
           maxLength: 32
 
+    PlatformTotpActivateRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          description: The six digits from the authenticator app; spaces and dashes are forgiven.
+          maxLength: 32
+        password:
+          type: string
+          description: |
+            The operator's password. Required when the enrolment runs on an `active`
+            session (tm 482): a stolen session must not be able to bind the attacker's
+            own authenticator and pass the fresh-code barrier with it. Ignored on a
+            `password`-stage session, which the password has just opened.
+          maxLength: 512
+
     PlatformVerifyRequest:
       description: Exactly one of the two.
       oneOf:
@@ -474,6 +493,33 @@ components:
               type: string
               description: One of the ten printed codes (`ABCDE-FGHJK`); each works once.
               maxLength: 32
+
+    PlatformTotpDisableRequest:
+      description: |
+        The operator's password and exactly one of a code from the authenticator
+        app (`code`) or one of the printed recovery codes (`recovery_code`).
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [password, code]
+          properties:
+            password: { type: string, minLength: 1, maxLength: 512 }
+            code: { type: string, maxLength: 32 }
+        - type: object
+          additionalProperties: false
+          required: [password, recovery_code]
+          properties:
+            password: { type: string, minLength: 1, maxLength: 512 }
+            recovery_code: { type: string, maxLength: 32 }
+
+    PlatformTotpDisabled:
+      type: object
+      required: [session, ended_sessions]
+      properties:
+        session: { $ref: "#/components/schemas/PlatformSession" }
+        ended_sessions:
+          type: integer
+          description: How many other sessions of this operator were ended with it.
 
     PlatformInviteAcceptRequest:
       type: object
@@ -563,7 +609,13 @@ components:
           description: "The opaque session token, shown once. Send it as `Authorization: Bearer <token>`."
         next:
           type: string
-          enum: [totp_enroll, totp_verify]
+          description: |
+            `none` — the session is already `active` (an operator with no
+            authenticator: the password is the whole sign-in, tm 482);
+            `totp_verify` — show a code. `totp_enroll` is no longer answered
+            here; it remains in `details.next` of a `platform_totp_required`
+            for a password-stage session opened before tm 482.
+          enum: [none, totp_enroll, totp_verify]
         session: { $ref: "#/components/schemas/PlatformSession" }
 
     PlatformTotpEnrollment:
@@ -578,7 +630,8 @@ components:
       required: [token, session, recovery_codes]
       properties:
         token:
-          { type: string, description: The new token; the password-stage one has stopped working. }
+          type: string
+          description: The new token; the one the enrolment started under has stopped working.
         session: { $ref: "#/components/schemas/PlatformSession" }
         recovery_codes:
           type: array
@@ -773,6 +826,7 @@ components:
         - admin.totp_verified
         - admin.totp_failed
         - admin.totp_reverified
+        - admin.totp_disabled
         - admin.recovery_codes_regenerated
         - admin.other_sessions_ended
         - admin.alert_prefs_changed
@@ -3785,7 +3839,9 @@ components:
         `platform_totp_required` — the session has shown a password but no code
         (`details.next`: `totp_enroll` | `totp_verify`); `authorization` — the
         operator's role lacks `details.permission`; `platform_recent_totp_required`
-        — re-verify (`/auth/totp/reverify`) and retry; `not_allowed` — the
+        — re-verify (`/auth/totp/reverify`) and retry;
+        `platform_totp_enrollment_required` — the route wants a fresh code and
+        the operator has no authenticator: set one up first (tm 482); `not_allowed` — the
         address is outside `PLATFORM_IP_ALLOWLIST` (`details.reason`
         `ip_not_allowed`) or the session is already verified.
       content:

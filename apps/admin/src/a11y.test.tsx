@@ -70,7 +70,8 @@ describe.each(['en', 'tr'] as const)('axe, %s', (locale) => {
   });
 
   it('finds nothing on the enrolment page or the recovery sheet', async () => {
-    installFakePlatform({ enrolled: false });
+    // The sign-in enrolment screen is kept for a password-stage session from before tm 482.
+    installFakePlatform({ enrolled: false, legacyEnrollment: true });
     setLocale(locale);
     const user = userEvent.setup();
     const { container } = renderApp();
@@ -511,6 +512,43 @@ describe.each(['en', 'tr'] as const)('axe, %s', (locale) => {
     );
     dialog = await screen.findByRole('dialog');
     await within(dialog).findByLabelText(tr ? 'Doğrulayıcı kodu' : 'Authenticator code');
+    expect(await violations(document.body)).toEqual([]);
+    await user.click(within(dialog).getByRole('button', { name: tr ? 'Vazgeç' : 'Cancel' }));
+
+    // Two-step verification (tm 482): the switch-off form of an operator who has it on.
+    await user.click(menu);
+    await user.click(
+      screen.getByRole('button', { name: tr ? 'İki adımlı doğrulama' : 'Two-step verification' }),
+    );
+    dialog = await screen.findByRole('dialog');
+    await within(dialog).findByLabelText(tr ? 'Parola' : 'Password');
+    expect(await violations(document.body)).toEqual([]);
+  });
+
+  it('finds nothing in the two-step verification setup of an operator without an authenticator (tm 482)', async () => {
+    installFakePlatform({ enrolled: false });
+    setLocale(locale);
+    const user = userEvent.setup();
+    renderApp();
+    const tr = locale === 'tr';
+    if (tr) {
+      await user.type(await screen.findByLabelText('E-posta'), 'ops@example.com');
+      await user.type(screen.getByLabelText('Parola'), 'correct horse battery staple');
+      await user.click(screen.getByRole('button', { name: 'Devam' }));
+    } else {
+      await signInAs(user);
+    }
+    await screen.findByRole('navigation');
+    await user.click(screen.getByRole('button', { name: tr ? 'Hesabım' : 'My account' }));
+    await user.click(
+      screen.getByRole('button', { name: tr ? 'İki adımlı doğrulama' : 'Two-step verification' }),
+    );
+    const dialog = await screen.findByRole('dialog');
+    expect(await violations(document.body)).toEqual([]);
+    await user.click(
+      within(dialog).getByRole('button', { name: tr ? 'Doğrulamayı aç' : 'Turn on' }),
+    );
+    await within(dialog).findByTestId('enroll-secret');
     expect(await violations(document.body)).toEqual([]);
   });
 

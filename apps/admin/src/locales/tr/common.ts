@@ -80,6 +80,8 @@ export const common: Messages = {
     'Bu işlemin gerekçesini yazın (3–500 karakter) — denetim kaydına girer.',
   'common.errors.platform_recent_totp_required':
     'Bu işlemi onaylamak için doğrulama uygulamanızdan yeni bir kod girin.',
+  'common.errors.platform_totp_enrollment_required':
+    'Bu işlem doğrulayıcı uygulama ister. Önce Hesabım menüsünden iki adımlı doğrulamayı açın.',
   'common.errors.platform_totp_required': 'Önce doğrulama uygulamanızdaki kodla girişi tamamlayın.',
   'common.errors.platform_workspace_state': 'Çalışma alanının şu anki durumu buna izin vermiyor.',
   'common.errors.range_empty':

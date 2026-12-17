@@ -307,6 +307,33 @@ describe('sign-up email verification (SIGNUP_EMAIL_VERIFICATION=true)', () => {
       expect(signedIn.statusCode).toBe(200);
       expect(signedIn.json().code).toEqual(expect.any(String));
     });
+
+    it('asks a new workspace for no second factor at its first sign-in — two-step verification is opt-in (tm 482)', async () => {
+      const token = await signupForLink('founder@newco.test');
+      expect((await verify(token)).statusCode).toBe(200);
+      const { licenseId } = await workspaceOf('founder@newco.test');
+
+      // No workspace policy demands one: none is stored, or the stored one says no.
+      const policies = await owner.securitySettings.findMany({ where: { licenseId } });
+      expect(policies.every((policy) => !policy.requireTwoFactor)).toBe(true);
+
+      const listing = await server.post('/auth/login', {
+        email: 'founder@newco.test',
+        password: PASSWORD,
+      });
+      expect(listing.statusCode, listing.body).toBe(200);
+      expect(listing.json().account.two_factor_enabled).toBe(false);
+      expect(
+        (listing.json().memberships as Array<{ two_factor_required: boolean }>).map(
+          (membership) => membership.two_factor_required,
+        ),
+      ).toEqual([false]);
+
+      // The password alone is the whole sign-in: a code, no `two_factor_required`.
+      const signedIn = await authorize('founder@newco.test');
+      expect(signedIn.statusCode, signedIn.body).toBe(200);
+      expect(signedIn.json().code).toEqual(expect.any(String));
+    });
   });
 
   // =========================================================================

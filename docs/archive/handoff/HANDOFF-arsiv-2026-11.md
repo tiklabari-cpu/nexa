@@ -3,6 +3,25 @@
 > Kaynak: `HANDOFF.md` canlı dosyasından CONVENTIONS §3 gereği taşınan fazla görev blokları, newest-first.
 > Arama: `grep -n "tm <id>" docs/archive/handoff/*.md` — baştan okuma.
 
+## tm 473 — EMPTY-STATES-WALKTHROUGH: yeni çalışma alanında boş ekranlar ekran ekran gezildi; eylemsiz dördü (Inbox, Arşiv, Müşteriler, Takım › AI ajanları) + Raporlar sıfır görünümü artık bir sonraki adımı sunar — done — 2026-11-12 UTC
+
+- **Yapıldı (dal `feat/empty-states-walkthrough`; yalnız web + e2e; kontrat/migration/env YOK):** yeni `components/EmptyStateActions.tsx` — `InstallWidgetAction` ("Install the chat widget" → Ayarlar › Website widgets) yalnız bölümü açabilene ve henüz web sitesi yokken (`GET /websites`, Website widgets'ın sorgu anahtarı; site eklenince kalkar), yoksa `fallback` "Go to inbox"; `InstallWidgetHint` Raporlar › Genel bakış'ta vaka 0/0 iken; `CreateAiAgentAction` (Playbook'u görebilene). en+tr. §D491 / K473. Gezinti (gerçek kayıt + "Skip setup"):
+
+  | Ekran | Önce | Şimdi |
+  |---|---|---|
+  | Ana sayfa | "Set up" (kontrol listesi) | aynı |
+  | Inbox | "Nothing here yet" — eylemsiz | + Install the chat widget |
+  | Arşiv | "No archive yet" — eylemsiz | + Install the chat widget / Go to inbox |
+  | Müşteriler | "No customers yet" — eylemsiz | + Install the chat widget / Go to inbox |
+  | Raporlar | düğmeler var, sıfırlarda sonraki adım yok | + "No conversations yet — …" + bağlantı |
+  | Playbook › Genel / Bilgi / KB / Beceriler | Add AI agent / Add an AI agent / New article / Try this | aynı |
+  | Takım / Takımlar | Invite teammates / New team | aynı |
+  | Takım › AI ajanları | "No chatbots yet" Playbook'u anıyor, bağlantı yok | + Create an AI agent |
+  | Ayarlar › Kanallar | Connect | aynı |
+- **Doğrulama:** e2e `empty-states.spec.ts` 3/3 (yeni kayıt + "Skip setup" → 10 ekranın her birinde boş durum + eylem görünür/etkin/doğru adres + axe 0 engel, koyu tam set + açık tema kuralları; widget adımı: bağlantıdan Website widgets'a → site ekle → Inbox'ta bağlantı yok, Arşiv/Müşteriler "Go to inbox", Raporlar ipucu yok). Web `EmptyStateActions.test.tsx` 9, `ArchivePage.test.tsx` (+1), `CustomersPage.test.tsx` (+1), `TeamAiAgentsPage.test.tsx` (+2). Kapı: ön kontrol `build statik birim` exit 0 (4m13); `pnpm test:gate --e2e` exit 0 — entegrasyon 16m00, e2e 591 geçti / 0 kırmızı / 1 flaky `sensitive-data.spec.ts:22` (defterde 9 kez, ilgisiz) (21m54). `audit:url-pii`/`req-coverage`/`log-keys` exit 0. PNG churn geri alındı.
+- **Varsayımlar:** kurulum adımı yalnız kurulmamışken (canlı çalışma alanında gece boş Inbox'a "widget kur" denmez); `/websites` okuması başarısızsa bağlantı yok; arama/filtre sonucu boş listelere eylem eklenmedi. Ekip ekranı Ayarlar'da değil `/app/team`.
+- **Sonraki pencere:** yok. HANDOFF'tan tm 468 bloğu arşive taşındı.
+
 ## tm 472.3 — NARROW-ARCHIVE-REPORTS (472.4 birleşik): Arşiv dar ekranda liste → tam ekran bağlantı + geri; Raporlar'da sekmeler yerine rapor seçici, her tablo kart — ikisi de 375/768 px'te bantsız ve yana kaymasız — done — 2026-11-12 UTC
 
 - **Yapıldı (dal `feat/narrow-archive-reports`; yalnız web + e2e; kontrat/migration/env YOK):** `ArchivePage` 1024 px altında liste tüm ekran, açılan bağlantı onun yerine + `DetailBar` ("‹ Tüm konuşmalar" `?c=`'yi siler; Konuşma/Oyuncu sekmesi, ≥ 44 px). `ReportsPage` dar ekranda `ReportPicker` (`<select>` "Rapor", kategoriler optgroup). Yeni `components/CardTable.tsx` + `.card-table` CSS: dar ekranda her satır kart, değerler sütun adıyla (`data-label` başlıktan, açık ARIA rolleri); Raporlar'ın 23 tablosu çevrildi. Ölçümle bulunan taşmalar: AI metrik ipucu (+144 px), Ajan etkinliği şeridi (~190 px), `sr-only` tablo. `navigation.ts` Arşiv + Raporlar `responsive`. §D490 / KA11Y (◐ kalır).

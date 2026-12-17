@@ -91,6 +91,8 @@ export const common: Messages = {
     'Say why you are doing this (3 to 500 characters) — it goes into the audit log.',
   'common.errors.platform_recent_totp_required':
     'Enter a fresh authenticator code to confirm this action.',
+  'common.errors.platform_totp_enrollment_required':
+    'This action needs an authenticator. Turn on two-step verification under My account first.',
   'common.errors.platform_totp_required': 'Finish signing in with your authenticator code first.',
   'common.errors.platform_workspace_state': 'The workspace is not in a state that allows this.',
   'common.errors.range_empty':

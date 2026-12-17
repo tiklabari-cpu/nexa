@@ -8,14 +8,22 @@
  * opaque session tokens stored as one SHA-256 (`token-service`), single-use
  * recovery codes — the tables, rows and SQL are the platform's own.
  *
- * **A session has two stages.** The password opens a `password`-stage session
- * that reaches nothing but the second-factor routes; a TOTP code (or, once, a
- * recovery code) upgrades it to `active`, and only an active session reaches a
- * business route. An operator who has never enrolled an authenticator — the
- * bootstrap superadmin, an accepted invitation, an operator whose factor was
- * reset — enrolls from that first stage; there is no way past it without one.
- * The upgrade **rotates the token**: whatever saw the password-stage token (a
- * proxy log, a browser extension) holds nothing once the code is shown.
+ * **A session has two stages.** For an operator with an authenticator, the
+ * password opens a `password`-stage session that reaches nothing but the
+ * second-factor routes; a TOTP code (or, once, a recovery code) upgrades it to
+ * `active`, and only an active session reaches a business route. The upgrade
+ * **rotates the token**: whatever saw the password-stage token (a proxy log, a
+ * browser extension) holds nothing once the code is shown.
+ *
+ * **The authenticator is optional (tm 482 · owner decision 2026-12-17).** An
+ * operator without one — the bootstrap superadmin, an accepted invitation, a
+ * reset or switched-off factor — is `active` straight from the password, with
+ * no code on the session (`totp_verified_at` null). They set one up from that
+ * active session (`beginEnrollment` → `activate`, which rotates the token too)
+ * and may switch it off again with the password and a code (`disable`). What
+ * stays behind a code is everything destructive: the `recentTotp` routes
+ * answer such an operator `platform_totp_enrollment_required`
+ * (`plugins/platform-auth.ts`), so a password alone never reaches them.
  *
  * **Two clocks, both enforced here.** The absolute lifetime
  * (`PLATFORM_SESSION_TTL`, 8 h from sign-in) and the idle timeout
@@ -236,6 +244,10 @@ export class PlatformAdminAuth {
     return this.#openSession(this.#db, admin.id, admin.totpEnrolledAt !== null, meta);
   }
 
+  /**
+   * The session a password earns: `password`-stage when a code is owed (the
+   * operator has an authenticator), `active` at once when none can be (tm 482).
+   */
   async #openSession(
     db: Pick<PrismaClient, 'platformSession'>,
     adminId: string,
@@ -248,7 +260,7 @@ export class PlatformAdminAuth {
       data: {
         adminId,
         tokenHash: hashToken(token),
-        stage: 'password',
+        stage: totpEnrolled ? 'password' : 'active',
         createdAt: now,
         lastSeenAt: now,
         expiresAt: new Date(now.getTime() + this.#options.sessionTtlS * 1000),
@@ -259,7 +271,7 @@ export class PlatformAdminAuth {
     return {
       token,
       adminId,
-      next: totpEnrolled ? 'totp_verify' : 'totp_enroll',
+      next: totpEnrolled ? 'totp_verify' : 'none',
       session: this.view(row),
     };
   }
@@ -361,8 +373,9 @@ export class PlatformAdminAuth {
   // --- Enrolment -------------------------------------------------------------
 
   /**
-   * Mint a secret for an operator with no confirmed authenticator. Calling it
-   * again replaces the pending one (an abandoned attempt is not a lock). The
+   * Mint a secret for an operator with no confirmed authenticator — from an
+   * active session (tm 482) or a password-stage one opened before it. Calling
+   * it again replaces the pending one (an abandoned attempt is not a lock). The
    * route gate has already refused an enrolled operator; the `where` refuses a
    * concurrent confirmation that got there first.
    */
@@ -386,19 +399,38 @@ export class PlatformAdminAuth {
 
   /**
    * Confirm the pending secret with a code: the operator is enrolled, the
-   * recovery sheet is issued, and the session becomes active under a new
-   * token — one transaction, so a lost race issues no second sheet and a
-   * failure leaves no factor without a sheet.
+   * recovery sheet is issued, and the session is active under a new token
+   * with the code on it — one transaction, so a lost race issues no second
+   * sheet and a failure leaves no factor without a sheet. The session may
+   * already be active (set up from the panel, tm 482); it is rotated all the
+   * same, so the token that existed before the factor is worth nothing after.
+   *
+   * On an active session the operator's password is part of the proof: a
+   * held session alone must not bind an authenticator — whoever enrols one can
+   * show the fresh codes the destructive routes want. A password-stage session
+   * was opened by the password a moment ago and is not asked again. `null` is
+   * a wrong or missing password and a wrong code alike.
    */
   async activate(
     session: PlatformSessionContext,
     code: string,
+    password?: string,
   ): Promise<(Verified & { recoveryCodes: string[] }) | null> {
     const admin = await this.#db.platformAdmin.findUnique({
       where: { id: session.adminId },
-      select: { totpSecretCiphertext: true, totpEnrolledAt: true, totpLastUsedStep: true },
+      select: {
+        totpSecretCiphertext: true,
+        totpEnrolledAt: true,
+        totpLastUsedStep: true,
+        passwordHash: true,
+      },
     });
     if (!admin || admin.totpEnrolledAt !== null) throw alreadyEnrolled();
+    if (session.stage === 'active') {
+      // Paid even without a password, so the answer's timing says nothing.
+      const passwordOk = await verifyPassword(password ?? '', admin.passwordHash);
+      if (!passwordOk || password === undefined) return null;
+    }
     if (!admin.totpSecretCiphertext) {
       throw ApiError.validation('Start the authenticator setup first.', { next: 'totp_enroll' });
     }
@@ -432,9 +464,76 @@ export class PlatformAdminAuth {
       if (enrolled.count === 0) throw alreadyEnrolled();
 
       const recoveryCodes = await this.#replaceRecoveryCodes(tx, session.adminId, now);
-      const upgraded = await this.#upgrade(tx, session.sessionId, token, now);
-      if (!upgraded) throw sessionGone();
-      return { token, session: upgraded, recoveryCodes };
+      const rotated = await tx.platformSession.updateMany({
+        where: { id: session.sessionId },
+        data: {
+          stage: 'active',
+          tokenHash: hashToken(token),
+          totpVerifiedAt: now,
+          lastSeenAt: now,
+        },
+      });
+      const row =
+        rotated.count === 1
+          ? await tx.platformSession.findUnique({ where: { id: session.sessionId } })
+          : null;
+      if (!row) throw sessionGone();
+      return { token, session: this.view(row), recoveryCodes };
+    });
+  }
+
+  // --- Switching it off (tm 482) ---------------------------------------------
+
+  /**
+   * The operator's own choice to go back to the password alone: the password
+   * and a TOTP code — or a recovery code, for a lost phone — then the secret,
+   * the replay floor and every recovery code go, every other session of this
+   * operator ends, and this one keeps going without a code on it. `null` is a
+   * wrong password or a wrong, expired or spent code, one answer for all
+   * (which of them it was is what somebody holding a session would like to
+   * know). The password is checked before any code is spent.
+   */
+  async disable(
+    session: PlatformSessionContext,
+    password: string,
+    proof: { code: string } | { recoveryCode: string },
+  ): Promise<{ session: PlatformSessionView; endedSessions: number } | null> {
+    const admin = await this.#db.platformAdmin.findUnique({
+      where: { id: session.adminId },
+      select: { passwordHash: true, totpEnrolledAt: true },
+    });
+    const passwordOk = await verifyPassword(password, admin?.passwordHash ?? null);
+    if (!admin || admin.totpEnrolledAt === null) throw notEnrolled();
+    if (!passwordOk) return null;
+
+    const now = new Date(this.now());
+    const spent =
+      'code' in proof
+        ? await this.#spendTotp(session.adminId, proof.code)
+        : await this.#spendRecoveryCode(session.adminId, proof.recoveryCode, now);
+    if (!spent) return null;
+
+    return this.#db.$transaction(async (tx) => {
+      const cleared = await tx.platformAdmin.updateMany({
+        where: { id: session.adminId, totpEnrolledAt: { not: null } },
+        data: { totpSecretCiphertext: null, totpEnrolledAt: null, totpLastUsedStep: null },
+      });
+      // A concurrent switch-off (or a superadmin's reset) got there first.
+      if (cleared.count === 0) throw notEnrolled();
+      await tx.platformAdminRecoveryCode.deleteMany({ where: { adminId: session.adminId } });
+      const ended = await tx.platformSession.deleteMany({
+        where: { adminId: session.adminId, id: { not: session.sessionId } },
+      });
+      const kept = await tx.platformSession.updateMany({
+        where: { id: session.sessionId },
+        data: { totpVerifiedAt: null, lastSeenAt: now },
+      });
+      const row =
+        kept.count === 1
+          ? await tx.platformSession.findUnique({ where: { id: session.sessionId } })
+          : null;
+      if (!row) throw sessionGone();
+      return { session: this.view(row), endedSessions: ended.count };
     });
   }
 
@@ -604,10 +703,10 @@ export class PlatformAdminAuth {
 
   /**
    * Accept an invitation: the invited address becomes an operator with the
-   * invited role and the password given here, and gets a `password`-stage
-   * session — never an active one (decision 5): an authenticator is enrolled
-   * before anything else is reachable. `null` is an unknown, spent or expired
-   * invitation, one answer for all three.
+   * invited role and the password given here, and no authenticator — so the
+   * session it gets is `active` (tm 482 reversed decision 5's "enrol before
+   * anything"; the destructive routes still want a code). `null` is an
+   * unknown, spent or expired invitation, one answer for all three.
    */
   async acceptInvite(token: string, password: string, meta: ClientMeta): Promise<SignedIn | null> {
     if (!TOKEN_RE.test(token)) return null;
@@ -652,6 +751,22 @@ function alreadyEnrolled(): ApiError {
   return new ApiError(
     'two_factor_already_enabled',
     'An authenticator is already set up for this operator. Ask a superadmin to reset it first.',
+  );
+}
+
+function notEnrolled(): ApiError {
+  return new ApiError('not_allowed', 'No authenticator is set up for this operator.');
+}
+
+/**
+ * The answer a fresh-code route gives an operator with no authenticator
+ * (tm 482): they cannot show a code, so the way on is to set one up — not to
+ * re-verify. Exported for the routes that check a fresh code themselves.
+ */
+export function totpEnrollmentRequired(): ApiError {
+  return new ApiError(
+    'platform_totp_enrollment_required',
+    'This action needs an authenticator. Set one up under My account, then try again.',
   );
 }
 

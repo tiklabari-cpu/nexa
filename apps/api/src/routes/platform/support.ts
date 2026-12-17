@@ -29,6 +29,7 @@ import type { Env } from '../../config/env.js';
 import type { PlatformEnv } from '../../config/platform-env.js';
 import { ApiError } from '../../lib/api-error.js';
 import { generateToken, hashToken } from '../../lib/crypto.js';
+import { totpEnrollmentRequired } from '../../services/platform/admin-auth.js';
 import { deliver, logUnsentMail } from '../../services/mail/delivery.js';
 import type { Mailer } from '../../services/mail/mailer.js';
 import { isMailLocale } from '../../services/mail/templates/layout.js';
@@ -138,6 +139,7 @@ export default async function platformSupportRoutes(
             permission: 'support.impersonate_full',
           });
         }
+        if (!session.totpEnrolled) throw totpEnrollmentRequired();
         if (!app.platformAuth.hasRecentTotp(session)) {
           throw new ApiError(
             'platform_recent_totp_required',

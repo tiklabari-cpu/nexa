@@ -1,11 +1,12 @@
 /**
  * Step two of the operator sign-in: the second factor (tm 389.6 · FR-ADMIN-02).
  *
- * The password earned a `password`-stage session and the server says which code is owed:
- * `totp_enroll` for an operator with no authenticator yet (the bootstrap superadmin, an accepted
- * invitation, a reset factor) and `totp_verify` for everyone else. Both end the same way — a new
- * token under which the session is `active` — and the enrolment also issues the recovery sheet,
- * which `RecoveryCodesPage` holds the shell back for.
+ * The password earned a `password`-stage session and the server says which code is owed. Since
+ * tm 482 that is `totp_verify` alone: an operator with no authenticator is signed in by the
+ * password and sets one up from the account menu (`TwoFactorDialog`). `totp_enroll` is a
+ * password-stage session from before tm 482 that still owes an enrolment; it keeps this screen.
+ * Both end the same way — a new token under which the session is `active` — and the enrolment
+ * also issues the recovery sheet, which `RecoveryCodesPage` holds the shell back for.
  *
  * A reloaded tab lands here too: `restore()` learns the step from the 403
  * `platform_totp_required` that `GET /auth/me` answers a `password`-stage session with.
@@ -101,7 +102,7 @@ function VerifyPanel(): ReactElement {
 }
 
 /** The base32 secret in groups of four, so it can be read out and typed without losing the place. */
-function groupSecret(secret: string): string {
+export function groupSecret(secret: string): string {
   return secret
     .replace(/\s+/g, '')
     .replace(/(.{4})/g, '$1 ')

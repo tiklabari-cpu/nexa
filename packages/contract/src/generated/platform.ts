@@ -104,11 +104,15 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Sign in with a password — the first of two steps
-     * @description Answers with a `password`-stage session: it reaches the second-factor
-     *     routes and `logout`, nothing else. `next` says which: `totp_enroll` for
-     *     an operator with no authenticator yet (the bootstrap superadmin, an
-     *     accepted invitation, a reset factor), `totp_verify` otherwise.
+     * Sign in with a password — the whole sign-in, or the first of two steps
+     * @description The authenticator is optional (tm 482). An operator with one gets a
+     *     `password`-stage session that reaches the second-factor routes and
+     *     `logout`, nothing else, and `next` is `totp_verify`. An operator without
+     *     one (the bootstrap superadmin, an accepted invitation, a reset or
+     *     switched-off factor) gets an `active` session at once and `next` is
+     *     `none`; its `totp_verified_at` is null, so the routes marked
+     *     `x-platform-recent-totp` answer 403 `platform_totp_enrollment_required`
+     *     until an authenticator is set up (`/auth/totp/enroll`).
      *
      *     One 401 for an unknown address, a wrong password and a disabled
      *     operator. Ten failed attempts from one address within fifteen minutes
@@ -136,11 +140,13 @@ export interface paths {
     put?: never;
     /**
      * Start setting up the authenticator
-     * @description For a `password`-stage session of an operator with no authenticator.
-     *     Returns the secret and its `otpauth://` URI (shown once, as a QR code);
-     *     calling it again replaces a secret not yet confirmed. 409
-     *     `two_factor_already_enabled` once an authenticator is confirmed — a
-     *     superadmin resets it (`/admins/{adminId}/reset-two-factor`).
+     * @description For a session of an operator with no authenticator — an `active` one
+     *     (the panel's own security dialog, tm 482) or a `password`-stage one
+     *     opened before tm 482. Returns the secret and its `otpauth://` URI (shown
+     *     once, as a QR code); calling it again replaces a secret not yet
+     *     confirmed. 409 `two_factor_already_enabled` once an authenticator is
+     *     confirmed — switch it off first (`/auth/totp/disable`), or a superadmin
+     *     resets it (`/admins/{adminId}/reset-two-factor`).
      */
     post: operations['platformTotpEnroll'];
     delete?: never;
@@ -159,13 +165,49 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Confirm the authenticator — the session becomes active
+     * Confirm the authenticator — the session is active under a new token
      * @description A code from the app proves it holds the secret. The operator is enrolled,
      *     ten single-use recovery codes are issued (shown once), and the session
-     *     becomes `active` under a **new token** — the password-stage token stops
-     *     working.
+     *     is `active` under a **new token** with `totp_verified_at` now — the
+     *     token the enrolment started under stops working. From the next sign-in
+     *     on, the password is followed by a code.
+     *
+     *     On an `active` session the operator's `password` comes with the code: a
+     *     held session alone cannot bind an authenticator (whoever enrols one can
+     *     then show the fresh codes the destructive routes want). A missing or
+     *     wrong password is the same 401 as a wrong code, and counts against the
+     *     same hourly budget.
      */
     post: operations['platformTotpActivate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/totp/disable': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Switch the authenticator off for this operator
+     * @description The operator's own choice (tm 482): the password and a code from the app
+     *     — or one of the recovery codes, for a lost phone. The secret and every
+     *     recovery code are deleted, every **other** session of this operator ends
+     *     (`ended_sessions`), and this one stays `active` with `totp_verified_at`
+     *     cleared. From the next sign-in on, the password alone opens the panel;
+     *     the routes marked `x-platform-recent-totp` answer 403
+     *     `platform_totp_enrollment_required` until an authenticator is set up
+     *     again. A wrong password or code is one 401; both count against the
+     *     operator's hourly code budget. 403 `not_allowed` when there is no
+     *     authenticator to switch off.
+     */
+    post: operations['platformTotpDisable'];
     delete?: never;
     options?: never;
     head?: never;
@@ -209,6 +251,8 @@ export interface paths {
      * @description Routes marked `x-platform-recent-totp` answer 403
      *     `platform_recent_totp_required` once the session's last code is five
      *     minutes old. A TOTP code here renews it; recovery codes are not accepted.
+     *     An operator with no authenticator gets 403
+     *     `platform_totp_enrollment_required` (tm 482).
      */
     post: operations['platformTotpReverify'];
     delete?: never;
@@ -339,9 +383,9 @@ export interface paths {
      * Accept an operator invitation
      * @description The token from the invitation mail's link (its fragment) and a password
      *     of at least 12 characters. The invited address becomes an operator with
-     *     the invited role and gets a `password`-stage session whose `next` is
-     *     `totp_enroll` — never an active one: the authenticator comes before
-     *     anything else. One 401 for an unknown, spent or expired invitation; 409
+     *     the invited role and no authenticator, and gets an `active` session
+     *     whose `next` is `none` (tm 482 — the authenticator is optional; set it
+     *     up from the panel). One 401 for an unknown, spent or expired invitation; 409
      *     `account_exists` if the address became an operator meanwhile. Counts
      *     against the same per-address budget as `login`.
      */
@@ -3041,6 +3085,17 @@ export interface components {
       /** @description The six digits from the authenticator app; spaces and dashes are forgiven. */
       code: string;
     };
+    PlatformTotpActivateRequest: {
+      /** @description The six digits from the authenticator app; spaces and dashes are forgiven. */
+      code: string;
+      /**
+       * @description The operator's password. Required when the enrolment runs on an `active`
+       *     session (tm 482): a stolen session must not be able to bind the attacker's
+       *     own authenticator and pass the fresh-code barrier with it. Ignored on a
+       *     `password`-stage session, which the password has just opened.
+       */
+      password?: string;
+    };
     /** @description Exactly one of the two. */
     PlatformVerifyRequest:
       | {
@@ -3050,6 +3105,24 @@ export interface components {
           /** @description One of the ten printed codes (`ABCDE-FGHJK`); each works once. */
           recovery_code: string;
         };
+    /**
+     * @description The operator's password and exactly one of a code from the authenticator
+     *     app (`code`) or one of the printed recovery codes (`recovery_code`).
+     */
+    PlatformTotpDisableRequest:
+      | {
+          password: string;
+          code: string;
+        }
+      | {
+          password: string;
+          recovery_code: string;
+        };
+    PlatformTotpDisabled: {
+      session: components['schemas']['PlatformSession'];
+      /** @description How many other sessions of this operator were ended with it. */
+      ended_sessions: number;
+    };
     PlatformInviteAcceptRequest: {
       /** @description From the invitation link's fragment (`#token=…`). */
       token: string;
@@ -3105,8 +3178,15 @@ export interface components {
     PlatformSignIn: {
       /** @description The opaque session token, shown once. Send it as `Authorization: Bearer <token>`. */
       token: string;
-      /** @enum {string} */
-      next: 'totp_enroll' | 'totp_verify';
+      /**
+       * @description `none` — the session is already `active` (an operator with no
+       *     authenticator: the password is the whole sign-in, tm 482);
+       *     `totp_verify` — show a code. `totp_enroll` is no longer answered
+       *     here; it remains in `details.next` of a `platform_totp_required`
+       *     for a password-stage session opened before tm 482.
+       * @enum {string}
+       */
+      next: 'none' | 'totp_enroll' | 'totp_verify';
       session: components['schemas']['PlatformSession'];
     };
     PlatformTotpEnrollment: {
@@ -3116,7 +3196,7 @@ export interface components {
       otpauth_uri: string;
     };
     PlatformTotpActivation: {
-      /** @description The new token; the password-stage one has stopped working. */
+      /** @description The new token; the one the enrolment started under has stopped working. */
       token: string;
       session: components['schemas']['PlatformSession'];
       /** @description Ten single-use codes, shown this once. */
@@ -3252,6 +3332,7 @@ export interface components {
       | 'admin.totp_verified'
       | 'admin.totp_failed'
       | 'admin.totp_reverified'
+      | 'admin.totp_disabled'
       | 'admin.recovery_codes_regenerated'
       | 'admin.other_sessions_ended'
       | 'admin.alert_prefs_changed'
@@ -5310,7 +5391,9 @@ export interface components {
      * @description `platform_totp_required` — the session has shown a password but no code
      *     (`details.next`: `totp_enroll` | `totp_verify`); `authorization` — the
      *     operator's role lacks `details.permission`; `platform_recent_totp_required`
-     *     — re-verify (`/auth/totp/reverify`) and retry; `not_allowed` — the
+     *     — re-verify (`/auth/totp/reverify`) and retry;
+     *     `platform_totp_enrollment_required` — the route wants a fresh code and
+     *     the operator has no authenticator: set one up first (tm 482); `not_allowed` — the
      *     address is outside `PLATFORM_IP_ALLOWLIST` (`details.reason`
      *     `ip_not_allowed`) or the session is already verified.
      */
@@ -5506,7 +5589,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Password accepted; the second factor is owed */
+      /** @description Password accepted; `next` says whether a code is still owed */
       200: {
         headers: {
           [name: string]: unknown;
@@ -5554,7 +5637,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['PlatformCodeRequest'];
+        'application/json': components['schemas']['PlatformTotpActivateRequest'];
       };
     };
     responses: {
@@ -5571,6 +5654,35 @@ export interface operations {
       401: components['responses']['Unauthorized'];
       403: components['responses']['Forbidden'];
       409: components['responses']['Conflict'];
+      429: components['responses']['TooManyRequests'];
+      503: components['responses']['RateLimitUnavailable'];
+    };
+  };
+  platformTotpDisable: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PlatformTotpDisableRequest'];
+      };
+    };
+    responses: {
+      /** @description Switched off */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformTotpDisabled'];
+        };
+      };
+      400: components['responses']['BadRequest'];
+      401: components['responses']['Unauthorized'];
+      403: components['responses']['Forbidden'];
       429: components['responses']['TooManyRequests'];
       503: components['responses']['RateLimitUnavailable'];
     };
@@ -5802,7 +5914,7 @@ export interface operations {
       };
     };
     responses: {
-      /** @description Accepted; the authenticator is owed */
+      /** @description Accepted and signed in */
       200: {
         headers: {
           [name: string]: unknown;

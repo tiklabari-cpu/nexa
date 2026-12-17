@@ -6,12 +6,13 @@
  * a person with shell access to the deployment creates them with
  * `platform:bootstrap-admin` (`bootstrap-admin-run.ts`). That command works
  * exactly once: once any operator exists, disabled ones included, it refuses,
- * so the CLI can never become a second door past the invitation and its
- * authenticator. The check and the insert share one transaction under an
+ * so the CLI can never become a second door past the invitation. The check and the insert share one transaction under an
  * advisory lock — two bootstraps started together produce one superadmin.
  *
- * The operator is created without an authenticator; the first sign-in is a
- * password-stage session that can only enroll one (`admin-auth.ts`).
+ * The operator is created without an authenticator; the first sign-in opens
+ * an active session with the password alone, and the authenticator — which
+ * the destructive routes want — is set up from the panel (tm 482 ·
+ * `admin-auth.ts`).
  */
 import type { PrismaClient } from '@prisma/client';
 import { hashPassword } from '../../lib/crypto.js';

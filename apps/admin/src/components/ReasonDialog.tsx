@@ -15,6 +15,10 @@
  *   way until the server asks — a 403 `platform_recent_totp_required` from `onConfirm` reveals
  *   the field and the operator confirms again, so an expired window costs one code, not a
  *   re-typed reason;
+ * - an operator with no authenticator (it is optional since tm 482) cannot show a code: where one
+ *   is wanted the field is replaced by a sentence sending them to My account › Two-step
+ *   verification, and the confirm button is held — the server would answer
+ *   `platform_totp_enrollment_required` anyway;
  * - a refusal stays inside the dialog (`role="alert"`, the error's own catalogue sentence) with
  *   the reason still in the box; Escape, the backdrop and Cancel are ignored while a request
  *   runs, and ask before throwing away a typed reason;
@@ -72,6 +76,9 @@ export function ReasonDialog({
 }: ReasonDialogProps): ReactElement {
   const t = useTranslate();
   const reverify = useAuth((s) => s.reverify);
+  // Unknown (no operator read yet, or the dialog rendered on its own) counts as enrolled: the
+  // server's answer is the rule, this only spares a code field nobody can fill.
+  const enrolled = useAuth((s) => s.me === null || s.me.admin.totp_enrolled_at !== null);
   const [needsTotp, setNeedsTotp] = useState(requireTotp);
   const [failure, setFailure] = useState<string | null>(null);
   // Outside the form on purpose: the field can appear after a submit (see below), and a form
@@ -109,9 +116,16 @@ export function ReasonDialog({
       try {
         await onConfirm({ reason: values.reason.trim() });
       } catch (error) {
-        if (error instanceof ApiClientError && error.type === 'platform_recent_totp_required') {
-          // The window closed between opening the dialog and confirming: ask for a code now.
+        if (
+          error instanceof ApiClientError &&
+          (error.type === 'platform_recent_totp_required' ||
+            error.type === 'platform_totp_enrollment_required')
+        ) {
+          // The window closed between opening the dialog and confirming: ask for a code now
+          // (or, with no authenticator to give one, say where to set it up).
           setNeedsTotp(true);
+          // The notice in place of the code field already says it.
+          if (error.type === 'platform_totp_enrollment_required' && !enrolled) return;
         }
         setFailure(describeError?.(error) ?? t(errorMessageKey(error)));
         return;
@@ -166,7 +180,16 @@ export function ReasonDialog({
           <FieldError id="reason-dialog-reason-error" message={form.errorFor('reason')} />
         </div>
 
-        {needsTotp && (
+        {needsTotp && !enrolled && (
+          <p
+            data-testid="reason-dialog-enrollment-required"
+            className="rounded-md border border-border bg-surface-2 px-3 py-2 text-sm"
+          >
+            {t('common.errors.platform_totp_enrollment_required')}
+          </p>
+        )}
+
+        {needsTotp && enrolled && (
           <div>
             <label htmlFor="reason-dialog-code" className="text-sm font-medium">
               {t('shell.reason.totpLabel')}
@@ -210,7 +233,7 @@ export function ReasonDialog({
           </button>
           <button
             type="submit"
-            disabled={form.isSubmitting || confirmDisabled}
+            disabled={form.isSubmitting || confirmDisabled || (needsTotp && !enrolled)}
             className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
           >
             {form.isSubmitting

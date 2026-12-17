@@ -71,6 +71,7 @@ const TRANSLATED_FILES: readonly string[] = [
   'src/features/myaccount/AccountMenu.tsx',
   'src/features/myaccount/RegenerateRecoveryDialog.tsx',
   'src/features/myaccount/SessionsDialog.tsx',
+  'src/features/myaccount/TwoFactorDialog.tsx',
   'src/features/operations/MaintenanceSections.tsx',
   'src/features/operations/OperationsPage.tsx',
   'src/features/operations/SchedulerSection.tsx',
@@ -313,6 +314,20 @@ describe('catalogue layout', () => {
 
     expect([...en].filter((key) => !tr.has(key)).sort(), 'en keys with no Turkish').toEqual([]);
     expect([...tr].filter((key) => !en.has(key)).sort(), 'tr keys en does not define').toEqual([]);
+  });
+
+  it('holds no character lost to a wrong encoding (U+FFFD)', () => {
+    // A Turkish string written through a non-UTF-8 pipe arrives as "Do\uFFFDrulay\uFFFDc\uFFFD" —
+    // valid TypeScript, a green type check, and shipped that way once (tm 482 found it).
+    const broken: string[] = [];
+    for (const locale of ['en', 'tr'] as const) {
+      for (const namespace of NAMESPACES) {
+        for (const [key, text] of Object.entries(NAMESPACED_CATALOGUES[locale][namespace])) {
+          if (text.includes('\uFFFD')) broken.push(`${locale} ${key}`);
+        }
+      }
+    }
+    expect(broken).toEqual([]);
   });
 
   it('keeps the same {placeholders} in both languages for every key', () => {

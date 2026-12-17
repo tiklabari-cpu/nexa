@@ -1,6 +1,6 @@
 /**
- * "My account" against a fake platform API (tm 391 · FR-ADMIN-02): renewing the recovery sheet
- * and the operator's own sessions. The server's rules (the recent-code gate, what a session
+ * "My account" against a fake platform API (tm 391 · FR-ADMIN-02): two-step verification switched
+ * on and off (tm 482), renewing the recovery sheet and the operator's own sessions. The server's rules (the recent-code gate, what a session
  * list leaves out) have their own suite (`platform-auth.test.ts`); here: what the dialogs ask
  * for, what they send, and that the new sheet is held on the one-time page until it is saved.
  */
@@ -34,6 +34,17 @@ async function open(role: PlatformRole = 'superadmin'): Promise<FakePlatform> {
   return fake;
 }
 
+/** An operator with no authenticator: the password alone signs them in (tm 482). */
+async function openWithoutAuthenticator(): Promise<FakePlatform> {
+  const fake = installFakePlatform({ enrolled: false });
+  renderApp('/', { strict: true });
+  await user().type(await screen.findByLabelText('Email'), 'ops@example.com');
+  await user().type(screen.getByLabelText('Password'), 'correct horse battery staple');
+  await user().click(screen.getByRole('button', { name: 'Continue' }));
+  await screen.findByRole('heading', { name: 'Dashboard' });
+  return fake;
+}
+
 async function choose(label: string): Promise<HTMLElement> {
   await user().click(screen.getByRole('button', { name: 'My account' }));
   await user().click(screen.getByRole('button', { name: label }));
@@ -46,10 +57,114 @@ describe('My account — the menu', () => {
     async (role) => {
       await open(role);
       await user().click(screen.getByRole('button', { name: 'My account' }));
+      expect(screen.getByRole('button', { name: 'Two-step verification' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'Renew recovery codes' })).toBeVisible();
       expect(screen.getByRole('button', { name: 'My sessions' })).toBeVisible();
     },
   );
+
+  it('offers no recovery sheet while there is no authenticator to back it', async () => {
+    await openWithoutAuthenticator();
+    await user().click(screen.getByRole('button', { name: 'My account' }));
+    expect(screen.getByRole('button', { name: 'Two-step verification' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Renew recovery codes' })).toBeNull();
+  });
+});
+
+describe('My account — two-step verification (tm 482)', () => {
+  it('turns it on: the QR code and the secret, a code that proves it, then the one-time sheet', async () => {
+    const fake = await openWithoutAuthenticator();
+    const signedInWith = fake.tokens.active;
+    const dialog = await choose('Two-step verification');
+    expect(within(dialog).getByText(/^Off: your password alone signs you in\./)).toBeVisible();
+
+    await user().click(within(dialog).getByRole('button', { name: 'Turn on' }));
+    expect(await within(dialog).findByTestId('enroll-secret')).toHaveTextContent(
+      'JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP',
+    );
+    const qr = within(dialog).getByRole('img', { name: 'QR code for your authenticator app' });
+    expect(qr.querySelector('path')?.getAttribute('d')?.length ?? 0).toBeGreaterThan(200);
+    // Once, under StrictMode too: a second call would replace the secret on screen.
+    expect(fake.calls('/auth/totp/enroll')).toHaveLength(1);
+
+    await user().type(within(dialog).getByLabelText('Code from the app'), '123456');
+    // The password comes with the code: a session left open is not enough to bind an app.
+    await user().click(within(dialog).getByRole('button', { name: 'Activate' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('This field is required.');
+    expect(fake.calls('/auth/totp/activate')).toHaveLength(0);
+    await user().type(within(dialog).getByLabelText('Password'), 'not the password');
+    await user().click(within(dialog).getByRole('button', { name: 'Activate' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'The password or the code did not work.',
+    );
+    expect(fake.isEnrolled()).toBe(false);
+    expect(fake.calls('/auth/totp/activate').at(-1)!.body).toEqual({
+      code: '123456',
+      password: 'not the password',
+    });
+
+    await user().clear(within(dialog).getByLabelText('Password'));
+    await user().type(within(dialog).getByLabelText('Password'), 'correct horse battery staple');
+    await user().click(within(dialog).getByRole('button', { name: 'Activate' }));
+
+    expect(await screen.findByRole('list', { name: 'Recovery codes' })).toBeVisible();
+    expect(fake.isEnrolled()).toBe(true);
+    // The activation rotated the token, and the tab holds the new one.
+    expect(fake.tokens.active).not.toBe(signedInWith);
+    expect(globalThis.sessionStorage.getItem('siyahtus.platform.session')).toBe(fake.tokens.active);
+    await user().click(screen.getByRole('checkbox'));
+    await user().click(screen.getByRole('button', { name: 'Continue to the panel' }));
+    await screen.findByRole('heading', { name: 'Dashboard' });
+
+    await user().click(screen.getByRole('button', { name: 'My account' }));
+    expect(screen.getByRole('button', { name: 'Renew recovery codes' })).toBeVisible();
+  });
+
+  it('starts a fresh secret after a setup was walked away from', async () => {
+    const fake = await openWithoutAuthenticator();
+    let dialog = await choose('Two-step verification');
+    await user().click(within(dialog).getByRole('button', { name: 'Turn on' }));
+    await within(dialog).findByTestId('enroll-secret');
+    await user().click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    dialog = await choose('Two-step verification');
+    await user().click(within(dialog).getByRole('button', { name: 'Turn on' }));
+    await within(dialog).findByTestId('enroll-secret');
+    expect(fake.calls('/auth/totp/enroll')).toHaveLength(2);
+  });
+
+  it('turns it off with the password and a code — or a recovery code — and says so', async () => {
+    const fake = await open();
+    const dialog = await choose('Two-step verification');
+    expect(within(dialog).getByText(/^On since .+: signing in asks for a code/)).toBeVisible();
+
+    await user().type(within(dialog).getByLabelText('Password'), 'not the password');
+    await user().type(within(dialog).getByLabelText('Authenticator code'), '123456');
+    await user().click(within(dialog).getByRole('button', { name: 'Turn off' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'The password or the code did not work.',
+    );
+    // A wrong credential is the handler's answer, not the end of the session.
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    expect(fake.isEnrolled()).toBe(true);
+
+    await user().clear(within(dialog).getByLabelText('Password'));
+    await user().type(within(dialog).getByLabelText('Password'), 'correct horse battery staple');
+    await user().click(within(dialog).getByRole('button', { name: 'Use a recovery code instead' }));
+    await user().type(within(dialog).getByLabelText('Recovery code'), 'ABCDE-FGHJK');
+    await user().click(within(dialog).getByRole('button', { name: 'Turn off' }));
+
+    expect(await within(dialog).findByRole('status')).toHaveTextContent(
+      'Two-step verification is off.',
+    );
+    expect(fake.isEnrolled()).toBe(false);
+    expect(fake.calls('/auth/totp/disable').at(-1)!.body).toEqual({
+      password: 'correct horse battery staple',
+      recovery_code: 'ABCDE-FGHJK',
+    });
+    expect(within(dialog).getByRole('button', { name: 'Turn on' })).toBeVisible();
+  });
 });
 
 describe('My account — recovery codes', () => {

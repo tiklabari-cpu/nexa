@@ -170,6 +170,7 @@ describe('which 401 ends the session', () => {
     '/auth/login',
     '/auth/invite/accept',
     '/auth/totp/activate',
+    '/auth/totp/disable',
     '/auth/totp/verify',
     '/auth/totp/reverify',
   ])('is not a 401 on %s — that is a handler saying the credential was wrong', async (path) => {

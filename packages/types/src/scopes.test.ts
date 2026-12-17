@@ -213,6 +213,8 @@ describe('error taxonomy', () => {
     // a destructive route wanting a fresh code, and the last superadmin.
     'platform_totp_required',
     'platform_recent_totp_required',
+    // tm 482: a fresh-code route asked by an operator with no authenticator.
+    'platform_totp_enrollment_required',
     'platform_last_superadmin',
     // The platform audit chain (tm 389.5): an operator mutation without a reason.
     'platform_reason_required',

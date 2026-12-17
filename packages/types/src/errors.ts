@@ -183,6 +183,10 @@ export const ERROR_TYPES = [
   // verify. `platform_recent_totp_required`: a destructive route wants a code
   // younger than five minutes; re-verify and retry. Both 403 rather than 401:
   // the session is valid, it is simply not enough for this route.
+  // `platform_totp_enrollment_required` (tm 482): the same kind of route, asked
+  // by an operator who has no authenticator — the authenticator is optional,
+  // but a fresh code is what the destructive routes stand on, so the answer is
+  // "set one up first", not "re-verify".
   // `platform_last_superadmin`: the change would leave no active superadmin.
   // `platform_reason_required` (tm 389.5): every operator mutation states why
   // (3–500 characters) for the platform audit chain, and this one did not.
@@ -203,6 +207,7 @@ export const ERROR_TYPES = [
   'platform_payment_state',
   'platform_reason_required',
   'platform_recent_totp_required',
+  'platform_totp_enrollment_required',
   'platform_totp_required',
   'platform_workspace_state',
   // SiyahTuş addition — handing the workspace over (RL-05 · tm 328). A transfer
@@ -378,6 +383,7 @@ export const ERROR_STATUS: Record<ErrorType, number> = {
   platform_payment_state: 409,
   platform_reason_required: 400,
   platform_recent_totp_required: 403,
+  platform_totp_enrollment_required: 403,
   platform_totp_required: 403,
   platform_workspace_state: 409,
   range_empty: 400,

@@ -33,6 +33,7 @@ import {
   MINUTE,
   nextCode,
   openActiveSession,
+  openPasswordStageSession,
   TestClock,
   type TestOperator,
 } from '../helpers/platform-admin.js';
@@ -183,24 +184,35 @@ describe('operator sign-in (tm 389.4)', () => {
     }
   });
 
-  it('(a) an operator without an authenticator can only enroll one, then is active with ten recovery codes', async () => {
+  it('(a) tm 482: an operator without an authenticator is active from the password alone, sets one up from that session, and the next sign-in asks for its code', async () => {
     const operator = await createOperator(db, { clock: h.clock, enrolled: false });
     const login = await h.request('POST', '/auth/login', {
       body: { email: operator.email, password: operator.password },
     });
-    expect(login.json().next).toBe('totp_enroll');
+    expect(login.statusCode, login.body).toBe(200);
+    expect(login.json()).toMatchObject({
+      next: 'none',
+      session: { stage: 'active', totp_verified_at: null, recent_totp_until: null },
+    });
     const token = login.json().token as string;
 
+    const me = await h.request('GET', '/auth/me', { token });
+    expect(me.statusCode, me.body).toBe(200);
+    expect(me.json()).toMatchObject({
+      admin: { email: operator.email, totp_enrolled_at: null },
+      recovery_codes_remaining: 0,
+    });
+    expect((await h.request('GET', '/admins', { token })).statusCode).toBe(200);
+
+    // No code is owed: the code step has nothing to verify on this session.
     const verify = await h.request('POST', '/auth/totp/verify', {
       token,
       body: { code: '123456' },
     });
     expect(verify.statusCode).toBe(403);
-    expect(verify.json().error).toMatchObject({
-      type: 'platform_totp_required',
-      details: { next: 'totp_enroll' },
-    });
+    expect(errorType(verify)).toBe('not_allowed');
 
+    // Set up from the active session.
     const enroll = await h.request('POST', '/auth/totp/enroll', { token });
     expect(enroll.statusCode, enroll.body).toBe(200);
     const { secret, otpauth_uri } = enroll.json() as { secret: string; otpauth_uri: string };
@@ -211,29 +223,178 @@ describe('operator sign-in (tm 389.4)', () => {
 
     const wrong = await h.request('POST', '/auth/totp/activate', {
       token,
-      body: { code: '000000' },
+      body: { code: '000000', password: operator.password },
     });
     expect(wrong.statusCode).toBe(401);
 
+    // A held session alone cannot bind an authenticator: on an active session the password
+    // is part of the proof — missing or wrong, the same 401 as a wrong code.
     const enrolled = { ...operator, secret };
+    for (const body of [
+      { code: nextCode(enrolled, h.clock) },
+      { code: nextCode(enrolled, h.clock), password: 'not-the-password' },
+    ]) {
+      const refused = await h.request('POST', '/auth/totp/activate', { token, body });
+      expect(refused.statusCode, JSON.stringify(body)).toBe(401);
+      expect(refused.json().error.message).toBe('The password or the code is not valid.');
+    }
+    expect(
+      (await db.platformAdmin.findUniqueOrThrow({ where: { id: operator.id } })).totpEnrolledAt,
+    ).toBeNull();
+
     const activate = await h.request('POST', '/auth/totp/activate', {
       token,
-      body: { code: nextCode(enrolled, h.clock) },
+      body: { code: nextCode(enrolled, h.clock), password: operator.password },
     });
     expect(activate.statusCode, activate.body).toBe(200);
     expect(activate.json().session.stage).toBe('active');
+    expect(activate.json().session.totp_verified_at).not.toBeNull();
     expect(activate.json().recovery_codes).toHaveLength(10);
-    const active = activate.json().token as string;
-    expect((await h.request('GET', '/auth/me', { token: active })).statusCode).toBe(200);
+    const rotated = activate.json().token as string;
+    // The token from before the factor is worth nothing after it.
+    expect(rotated).not.toBe(token);
+    expect((await h.request('GET', '/auth/me', { token })).statusCode).toBe(401);
+    const after = await h.request('GET', '/auth/me', { token: rotated });
+    expect(after.statusCode).toBe(200);
+    expect(after.json().admin.totp_enrolled_at).not.toBeNull();
+    expect(after.json().recovery_codes_remaining).toBe(10);
 
-    // Enrolled now: a second password session cannot swap the authenticator.
+    // Enrolled now: the next sign-in owes a code, and neither session can swap the authenticator.
     const again = await h.request('POST', '/auth/login', {
       body: { email: operator.email, password: operator.password },
     });
-    expect(again.json().next).toBe('totp_verify');
-    const swap = await h.request('POST', '/auth/totp/enroll', { token: again.json().token });
-    expect(swap.statusCode).toBe(409);
-    expect(errorType(swap)).toBe('two_factor_already_enabled');
+    expect(again.json()).toMatchObject({ next: 'totp_verify', session: { stage: 'password' } });
+    for (const holder of [again.json().token as string, rotated]) {
+      const swap = await h.request('POST', '/auth/totp/enroll', { token: holder });
+      expect(swap.statusCode).toBe(409);
+      expect(errorType(swap)).toBe('two_factor_already_enabled');
+    }
+  });
+
+  it('(a) tm 482: a password-stage session of an operator with no authenticator — one opened before tm 482 — can still enrol from where it is', async () => {
+    const operator = await createOperator(db, { clock: h.clock, enrolled: false });
+    const token = await openPasswordStageSession(db, operator, h.clock);
+    const refused = await h.request('GET', '/auth/me', { token });
+    expect(refused.statusCode).toBe(403);
+    expect(refused.json().error).toMatchObject({
+      type: 'platform_totp_required',
+      details: { next: 'totp_enroll' },
+    });
+    const enroll = await h.request('POST', '/auth/totp/enroll', { token });
+    expect(enroll.statusCode, enroll.body).toBe(200);
+    const activate = await h.request('POST', '/auth/totp/activate', {
+      token,
+      body: { code: nextCode({ ...operator, secret: enroll.json().secret }, h.clock) },
+    });
+    expect(activate.statusCode, activate.body).toBe(200);
+    expect(activate.json().session.stage).toBe('active');
+    const me = await h.request('GET', '/auth/me', { token: activate.json().token });
+    expect(me.statusCode).toBe(200);
+  });
+
+  it('(a) tm 482: switching the authenticator off wants the password and a code, ends the other sessions, and the next sign-in is the password alone', async () => {
+    const operator = await createOperator(db, { clock: h.clock });
+    const token = await signIn(h, operator);
+    const elsewhere = await signIn(h, operator);
+    const disable = (body: Record<string, string>) =>
+      h.request('POST', '/auth/totp/disable', { token, body });
+
+    const wrongPassword = await disable({
+      password: 'not-the-password',
+      code: nextCode(operator, h.clock),
+    });
+    expect(wrongPassword.statusCode).toBe(401);
+    const wrongCode = await disable({ password: operator.password, code: '000000' });
+    expect(wrongCode.statusCode).toBe(401);
+    expect(wrongCode.json().error.message).toBe(wrongPassword.json().error.message);
+    expect((await disable({ password: operator.password })).statusCode).toBe(400);
+    expect(
+      await db.platformAdmin.count({ where: { id: operator.id, totpEnrolledAt: { not: null } } }),
+    ).toBe(1);
+    const refusals = await owner.platformAuditLog.findMany({
+      where: { action: 'admin.totp_failed', adminId: operator.id },
+    });
+    expect(refusals.map((r) => (r.payload as { step?: string }).step)).toEqual([
+      'disable',
+      'disable',
+    ]);
+
+    const off = await disable({ password: operator.password, code: nextCode(operator, h.clock) });
+    expect(off.statusCode, off.body).toBe(200);
+    expect(off.json()).toMatchObject({
+      session: { stage: 'active', totp_verified_at: null, recent_totp_until: null },
+      ended_sessions: 1,
+    });
+    expect((await h.request('GET', '/auth/me', { token: elsewhere })).statusCode).toBe(401);
+    const me = await h.request('GET', '/auth/me', { token });
+    expect(me.statusCode, me.body).toBe(200);
+    expect(me.json()).toMatchObject({
+      admin: { totp_enrolled_at: null },
+      recovery_codes_remaining: 0,
+    });
+    const row = await db.platformAdmin.findUniqueOrThrow({ where: { id: operator.id } });
+    expect(row).toMatchObject({
+      totpEnrolledAt: null,
+      totpSecretCiphertext: null,
+      totpLastUsedStep: null,
+    });
+    const entry = await owner.platformAuditLog.findFirst({
+      where: { action: 'admin.totp_disabled', adminId: operator.id },
+    });
+    expect(entry?.payload).toMatchObject({ method: 'totp', ended_sessions: 1 });
+
+    // Nothing left to switch off.
+    const twice = await disable({ password: operator.password, code: '123456' });
+    expect(twice.statusCode).toBe(403);
+    expect(errorType(twice)).toBe('not_allowed');
+
+    const login = await h.request('POST', '/auth/login', {
+      body: { email: operator.email, password: operator.password },
+    });
+    expect(login.json()).toMatchObject({ next: 'none', session: { stage: 'active' } });
+  });
+
+  it('(a) tm 482: a recovery code switches the authenticator off too — the lost-phone way', async () => {
+    const operator = await createOperator(db, { clock: h.clock });
+    const token = await signIn(h, operator);
+    const sheet = await h.request('POST', '/auth/recovery/regenerate', { token });
+    expect(sheet.statusCode, sheet.body).toBe(200);
+    const codes = sheet.json().recovery_codes as string[];
+
+    const off = await h.request('POST', '/auth/totp/disable', {
+      token,
+      body: { password: operator.password, recovery_code: codes[0] },
+    });
+    expect(off.statusCode, off.body).toBe(200);
+    expect(await db.platformAdminRecoveryCode.count({ where: { adminId: operator.id } })).toBe(0);
+    const entry = await owner.platformAuditLog.findFirst({
+      where: { action: 'admin.totp_disabled', adminId: operator.id },
+    });
+    expect(entry?.payload).toMatchObject({ method: 'recovery_code', ended_sessions: 0 });
+  });
+
+  it('(c) tm 482: without an authenticator the destructive routes — and the re-verification — answer platform_totp_enrollment_required', async () => {
+    const operator = await createOperator(db, { clock: h.clock, enrolled: false });
+    const other = await createOperator(db, { clock: h.clock });
+    const login = await h.request('POST', '/auth/login', {
+      body: { email: operator.email, password: operator.password },
+    });
+    const token = login.json().token as string;
+
+    for (const [path, body] of [
+      [`/admins/${other.id}/disable`, reason],
+      ['/auth/totp/reverify', { code: '123456' }],
+      ['/auth/recovery/regenerate', undefined],
+    ] as const) {
+      const refused = await h.request('POST', path, { token, body });
+      expect(refused.statusCode, path).toBe(403);
+      expect(errorType(refused), path).toBe('platform_totp_enrollment_required');
+    }
+    // Nothing was done, and no code was charged to the budget.
+    expect((await db.platformAdmin.findUniqueOrThrow({ where: { id: other.id } })).disabledAt).toBe(
+      null,
+    );
+    expect(await h.server.app.redis.keys(`rl:platform:totp:${operator.id}`)).toEqual([]);
   });
 
   it('(a) accepts a code once: the same code on a second sign-in is refused', async () => {
@@ -336,7 +497,7 @@ describe('operator sign-in (tm 389.4)', () => {
     const enrolled = { ...operator, secret: enroll.json().secret as string };
     const activate = await h.request('POST', '/auth/totp/activate', {
       token: login.json().token,
-      body: { code: nextCode(enrolled, h.clock) },
+      body: { code: nextCode(enrolled, h.clock), password: operator.password },
     });
     const sheet = activate.json().recovery_codes as string[];
     const active = activate.json().token as string;
@@ -399,7 +560,7 @@ describe('operator sign-in (tm 389.4)', () => {
     }
   });
 
-  it('(h) an invitation is mailed, accepted with a password, and still demands an authenticator before anything opens', async () => {
+  it('(h) an invitation is mailed and accepted with a password; the session is active at once (tm 482), and the authenticator can be set up from it', async () => {
     const inviter = await createOperator(db, { clock: h.clock });
     const token = await signIn(h, inviter);
 
@@ -431,11 +592,11 @@ describe('operator sign-in (tm 389.4)', () => {
       body: { token: inviteToken, password: 'a-good-long-operator-password' },
     });
     expect(accept.statusCode, accept.body).toBe(200);
-    expect(accept.json()).toMatchObject({ next: 'totp_enroll', session: { stage: 'password' } });
+    expect(accept.json()).toMatchObject({ next: 'none', session: { stage: 'active' } });
     const pending = accept.json().token as string;
-    const refused = await h.request('GET', '/auth/me', { token: pending });
-    expect(refused.statusCode).toBe(403);
-    expect(refused.json().error.details).toEqual({ next: 'totp_enroll' });
+    const before = await h.request('GET', '/auth/me', { token: pending });
+    expect(before.statusCode, before.body).toBe(200);
+    expect(before.json().admin).toMatchObject({ role: 'support', totp_enrolled_at: null });
 
     const enroll = await h.request('POST', '/auth/totp/enroll', { token: pending });
     const newcomer: TestOperator = {
@@ -447,7 +608,7 @@ describe('operator sign-in (tm 389.4)', () => {
     };
     const activate = await h.request('POST', '/auth/totp/activate', {
       token: pending,
-      body: { code: nextCode(newcomer, h.clock) },
+      body: { code: nextCode(newcomer, h.clock), password: newcomer.password },
     });
     expect(activate.statusCode, activate.body).toBe(200);
     const me = await h.request('GET', '/auth/me', { token: activate.json().token });
@@ -560,7 +721,8 @@ describe('operator sign-in (tm 389.4)', () => {
     const relogin = await h.request('POST', '/auth/login', {
       body: { email: target.email, password: target.password },
     });
-    expect(relogin.json().next).toBe('totp_enroll');
+    // The authenticator is optional (tm 482): a reset one leaves the password alone.
+    expect(relogin.json().next).toBe('none');
 
     await h.request('POST', `/admins/${target.id}/disable`, { token: bossToken, body: reason });
     const blocked = await h.request('POST', '/auth/login', {
@@ -764,6 +926,21 @@ describe('the permission matrix over every documented route (tm 389.4 · (e))', 
       const response = await send(op, token);
       const asked = errorType(response) === 'platform_recent_totp_required';
       if (asked !== op.recentTotp) wrong.push(`${op.method} ${op.path} → ${response.statusCode}`);
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it('answers every recent-TOTP route, and only those, platform_totp_enrollment_required for an operator with no authenticator (tm 482)', async () => {
+    const bare = await createOperator(db, { clock: h.clock, enrolled: false });
+    const token = await openActiveSession(db, bare, h.clock);
+    const ops = documented().filter((op) => !op.isPublic && !op.stage);
+    const wrong: string[] = [];
+    for (const op of ops) {
+      const response = await send(op, token);
+      const asked = errorType(response) === 'platform_totp_enrollment_required';
+      // `reverify` is no recent-TOTP route, but a code is exactly what this operator cannot show.
+      const expected = op.recentTotp || op.path === '/auth/totp/reverify';
+      if (asked !== expected) wrong.push(`${op.method} ${op.path} → ${response.statusCode}`);
     }
     expect(wrong).toEqual([]);
   });
@@ -974,7 +1151,8 @@ describe('the first superadmin, from the CLI only (tm 389.4 · (g))', () => {
         body: { email: 'cli@ops.siyahtus.test', password: 'a-long-bootstrap-password' },
       });
       expect(login.statusCode, login.body).toBe(200);
-      expect(login.json().next).toBe('totp_enroll');
+      // No authenticator yet, and none required to sign in (tm 482).
+      expect(login.json()).toMatchObject({ next: 'none', session: { stage: 'active' } });
     } finally {
       await h.server.close();
     }

@@ -7,6 +7,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientError } from '../lib/api-client.js';
+import { useAuth } from '../lib/auth-store.js';
 import { problem } from '../test/fake-platform.js';
 import { ReasonDialog } from './ReasonDialog.js';
 
@@ -195,5 +196,71 @@ describe('the fresh authenticator code', () => {
 
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('an operator with no authenticator (tm 482)', () => {
+  afterEach(() => {
+    useAuth.setState({ me: null });
+  });
+
+  function signInWithoutAuthenticator(): void {
+    useAuth.setState({
+      me: {
+        admin: {
+          id: '00000000-0000-4000-8000-0000000000aa',
+          email: 'ops@example.com',
+          role: 'superadmin',
+          totp_enrolled_at: null,
+          created_at: '2026-10-25T10:00:00.000Z',
+        },
+        permissions: [],
+        session: {
+          id: '00000000-0000-4000-8000-000000000001',
+          stage: 'active',
+          created_at: '2026-10-25T10:00:00.000Z',
+          expires_at: '2026-10-25T18:00:00.000Z',
+          last_seen_at: '2026-10-25T10:00:00.000Z',
+          totp_verified_at: null,
+          idle_timeout_s: 900,
+          recent_totp_until: null,
+        },
+        recovery_codes_remaining: 0,
+      },
+    });
+  }
+
+  it('sends them to set one up instead of asking for a code nobody can give, and holds the action', () => {
+    signInWithoutAuthenticator();
+    mount({ requireTotp: true });
+
+    expect(screen.queryByLabelText('Authenticator code')).toBeNull();
+    expect(screen.getByTestId('reason-dialog-enrollment-required')).toHaveTextContent(
+      'Turn on two-step verification under My account first.',
+    );
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+  });
+
+  it('says the same when the server is the one to ask, with the reason kept', async () => {
+    const user = userEvent.setup();
+    signInWithoutAuthenticator();
+    const onConfirm = vi.fn().mockRejectedValueOnce(
+      new ApiClientError({
+        type: 'platform_totp_enrollment_required',
+        status: 403,
+        message: 'This action needs an authenticator.',
+        requestId: 'r1',
+      }),
+    );
+    const { onDone } = mount({ onConfirm });
+
+    await user.type(screen.getByLabelText('Reason'), 'Forced ownership transfer');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByTestId('reason-dialog-enrollment-required')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('Reason')).toHaveValue('Forced ownership transfer');
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
+    expect(onDone).not.toHaveBeenCalled();
   });
 });

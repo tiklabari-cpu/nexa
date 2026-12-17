@@ -82,6 +82,7 @@ const CREDENTIAL_PATHS: ReadonlySet<string> = new Set([
   '/auth/login',
   '/auth/invite/accept',
   '/auth/totp/activate',
+  '/auth/totp/disable',
   '/auth/totp/verify',
   '/auth/totp/reverify',
 ]);

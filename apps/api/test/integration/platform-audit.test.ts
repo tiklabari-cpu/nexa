@@ -139,7 +139,10 @@ describe('the platform audit chain (tm 389.5)', () => {
 
   beforeAll(async () => {
     db = platformClient();
-    clock = new TestClock();
+    // Real time, not `TestClock`'s fixed 2026-11-02: the workspace trail's
+    // readers show the last 30 days by default (`audit-log-reader.ts`), and a
+    // fixed date falls out of that window as the calendar moves on.
+    clock = new TestClock(Date.now());
     mailer = new MemoryMailer();
     platform = await buildPlatformTestServer({}, { now: clock.read, mailer });
     tenant = await startTestServer();
@@ -253,7 +256,10 @@ describe('the platform audit chain (tm 389.5)', () => {
     const activated = ok(
       await request('POST', '/auth/totp/activate', {
         token: pending,
-        body: { code: generateTotp(enroll.json().secret as string, clock.now) },
+        body: {
+          code: generateTotp(enroll.json().secret as string, clock.now),
+          password: 'a-good-long-operator-password',
+        },
       }),
     );
     const newcomer = (
@@ -262,6 +268,18 @@ describe('the platform audit chain (tm 389.5)', () => {
       })
     ).id;
     expect(activated.json().token).toBeTruthy();
+    // …and switched off again by its owner (tm 482).
+    const newcomerSecret = enroll.json().secret as string;
+    clock.advance(30_000);
+    ok(
+      await request('POST', '/auth/totp/disable', {
+        token: activated.json().token as string,
+        body: {
+          password: 'a-good-long-operator-password',
+          code: generateTotp(newcomerSecret, clock.now),
+        },
+      }),
+    );
 
     // A second invitation, withdrawn.
     const second = ok(

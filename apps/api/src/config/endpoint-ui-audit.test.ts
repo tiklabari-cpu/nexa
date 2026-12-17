@@ -432,7 +432,7 @@ describe('the platform pair (tm 389.3)', () => {
     ]);
   });
 
-  it('finds the sign-in surface (tm 389.6), the dashboard (tm 389.8), the workspace pages (tm 389.9) and their actions (tm 389.10), the account pages and their actions (tm 389.11), billing and usage (tm 389.12) and the payment operations (tm 389.18), the settings page (tm 389.13), the Operations page (tm 389.14), the Security page (tm 389.16), the alert preferences (tm 389.20), enter-as-customer and its open sessions (tm 389.15) called, and nothing else of the platform contract', () => {
+  it('finds the sign-in surface (tm 389.6), the dashboard (tm 389.8), the workspace pages (tm 389.9) and their actions (tm 389.10), the account pages and their actions (tm 389.11), billing and usage (tm 389.12) and the payment operations (tm 389.18), the settings page (tm 389.13), the Operations page (tm 389.14), the Security page (tm 389.16), the alert preferences (tm 389.20), enter-as-customer and its open sessions (tm 389.15), the authenticator switch-off (tm 482) called, and nothing else of the platform contract', () => {
     const analysis = withRepoRoot(() => load().analysePlatform());
 
     expect(analysis.called.map((operation) => operation.op).sort()).toEqual(
@@ -445,6 +445,8 @@ describe('the platform pair (tm 389.3)', () => {
         'POST /auth/invite/accept',
         'POST /auth/totp/enroll',
         'POST /auth/totp/activate',
+        // Switching the optional authenticator off from My account (tm 482).
+        'POST /auth/totp/disable',
         'POST /auth/totp/verify',
         'POST /auth/totp/reverify',
         // The operator directory, the Audit page and My account (tm 391).

@@ -15,6 +15,21 @@ export const shell: Messages = {
   'shell.account.signedInAs': 'Signed in as {email}',
   'shell.account.signOut': 'Sign out',
   'shell.account.menu': 'My account',
+  'shell.account.twoFactor.label': 'Two-step verification',
+  'shell.account.twoFactor.title': 'Two-step verification',
+  'shell.account.twoFactor.offBody':
+    'Off: your password alone signs you in. Actions that need a fresh authenticator code — a full support session, operator changes, new recovery codes — stay closed until you turn it on.',
+  'shell.account.twoFactor.onBody':
+    'On since {date}: signing in asks for a code from your authenticator app after the password.',
+  'shell.account.twoFactor.onBodyUndated':
+    'On: signing in asks for a code from your authenticator app after the password.',
+  'shell.account.twoFactor.turnOn': 'Turn on',
+  'shell.account.twoFactor.turnOff': 'Turn off',
+  'shell.account.twoFactor.offWarning':
+    'Turning it off signs you out everywhere else. From the next sign-in your password alone is enough.',
+  'shell.account.twoFactor.password': 'Password',
+  'shell.account.twoFactor.invalid': 'The password or the code did not work.',
+  'shell.account.twoFactor.turnedOff': 'Two-step verification is off.',
   'shell.account.recovery.label': 'Renew recovery codes',
   'shell.account.recovery.title': 'Renew recovery codes',
   'shell.account.recovery.body':

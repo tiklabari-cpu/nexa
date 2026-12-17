@@ -39,9 +39,15 @@ ikisinden biri yazılamazsa eylem olmaz. Kiracının kaydı operatörün gerekç
 
 ### 0.3 TOTP ve "yeni kod" kuralı
 
-Her oturum zorunlu TOTP'lidir (parola → kod). Aşağıda "TOTP gerekli" denen yıkıcı eylemler ayrıca **son 5
-dakika içinde** girilmiş bir kod ister (`recentTotp`); süre dolduysa 403 döner, panel kodu yeniden sorar,
-API'de `POST /auth/totp/reverify`. Oturum mutlak 8 saat, boşta 15 dakika. Giriş denemeleri IP başına 15
+TOTP **isteğe bağlıdır** (tm 482, sahip kararı 2026-12-17). Doğrulayıcısını açmış operatörün girişi parola →
+kod; açmamış operatör yalnız parolayla girer. Açmak/kapatmak: üst şeritte **Hesabım → İki adımlı doğrulama**
+(açarken QR + kod + parola + bir kez gösterilen kurtarma sayfası; kapatırken parola + kod ya da kurtarma kodu — kapatınca
+diğer oturumlarınız biter; API `POST /auth/totp/enroll` → `/auth/totp/activate`, `POST /auth/totp/disable`;
+audit `admin.totp_enrolled` / `admin.totp_disabled`). Aşağıda "TOTP gerekli" denen yıkıcı eylemler **son 5
+dakika içinde** girilmiş bir kod ister (`recentTotp`); süre dolduysa 403 `platform_recent_totp_required` döner,
+panel kodu yeniden sorar, API'de `POST /auth/totp/reverify`. Doğrulayıcısı kapalı operatör bu eylemleri
+**yapamaz**: 403 `platform_totp_enrollment_required`, panel "önce Hesabım'dan iki adımlı doğrulamayı açın" der.
+Yıkıcı iş yapacak her `superadmin` doğrulayıcıyı açık tutmalıdır. Oturum mutlak 8 saat, boşta 15 dakika. Giriş denemeleri IP başına 15
 dakikada 10 başarısızla kilitlenir (doğru parola dahil, pencere dolana dek).
 
 ### 0.4 API ile çalışmak (otomasyon ve panelin kapalı olduğu durumlar)
@@ -49,7 +55,8 @@ dakikada 10 başarısızla kilitlenir (doğru parola dahil, pencere dolana dek).
 ```sh
 BASE=https://admin.example.com/platform/v1
 read -rsp 'parola: ' PW; echo
-# 1) parola aşaması — dönen token YALNIZ authenticator kodunu göstermeye yarar
+# 1) parola aşaması — doğrulayıcısı açık operatörde dönen token YALNIZ kodu göstermeye yarar
+#    (`next: "totp_verify"`); kapalıysa `next: "none"` ve T1 zaten aktif oturumdur, 2. adım atlanır
 T1=$(curl -sS -X POST "$BASE/auth/login" -H 'content-type: application/json' \
   -d "{\"email\":\"ops@example.com\",\"password\":\"$PW\"}" | jq -r .token)
 # 2) kod → aktif oturum; yanıt YENİ bir token taşır (T1 artık işe yaramaz)
@@ -73,7 +80,7 @@ eylemler her bölümde yazılıdır. Audit kayıtları geri alınmaz — ters ey
 
 ### 0.6 Erişim
 
-`admin.<alan>` yalnız Cloudflare Access + `PLATFORM_IP_ALLOWLIST` + parola + TOTP arkasından açılır
+`admin.<alan>` yalnız Cloudflare Access + `PLATFORM_IP_ALLOWLIST` + parola (+ açıksa TOTP) arkasından açılır
 ([production-checklist §9 Back office](../production-checklist.md)).
 
 ## 1. İlk operatörü oluşturma (bootstrap) — FR-ADMIN-03
@@ -85,8 +92,11 @@ eylemler her bölümde yazılıdır. Audit kayıtları geri alınmaz — ters ey
      (production-checklist §9 Back office); yığın `--profile platform` ile ayakta.
   2. Aşağıdaki komutu çalıştırın; parola yankısız sorulur ya da kabukta `PLATFORM_BOOTSTRAP_PASSWORD`
      verilir (argümanla asla).
-  3. `https://admin.<alan>` → e-posta + parola → panel authenticator'ı kaydettirir; 10 kurtarma kodu **bir
-     kez** gösterilir, güvenli yere yazılır.
+  3. `https://admin.<alan>` → e-posta + parola → panel açılır (tm 482'den beri ilk girişte doğrulayıcı
+     zorunlu değil).
+  4. **Hesabım → İki adımlı doğrulama → Doğrulamayı aç**: QR'ı doğrulayıcı uygulamayla taratın, kodu girin;
+     10 kurtarma kodu **bir kez** gösterilir, güvenli yere yazılır. Bunu atlamayın: davet, rol, askıya alma,
+     silme, bakım kipi gibi yıkıcı eylemler doğrulayıcı olmadan açılmaz (§0.3).
 - **Geri alma:** komut herhangi bir operatör (devre dışı olan dahil) varsa reddeder; ikinci kapı değildir.
   Yanlış e-postayla oluşturulduysa Ek A.1.
 
@@ -130,7 +140,9 @@ E-posta gitmezse panel kabul bağlantısını **yalnız o an** gösterir; kopyal
 kimlik bilgisidir). Bekleyen davet **Geri çek** ile iptal edilir (kod gerekmez).
 **Doğrulayıcıyı sıfırla** menü öğesi, "kimliğini başka bir kanaldan doğruladım" kutusu işaretlenmeden
 onaylanamaz (§3.4).
-Davetli e-postadaki bağlantıdan parola belirler (`/invite`) ve ilk girişte authenticator kaydeder.
+Davetli e-postadaki bağlantıdan parola belirler (`/invite`) ve doğrudan panele girer; doğrulayıcıyı
+**Hesabım → İki adımlı doğrulama**'dan açar (tm 482'den beri zorunlu değil; yıkıcı eylemler için gerekli, §0.3).
+Dizindeki **Authenticator** sütunu kimde açık olmadığını gösterir.
 Devre dışı bırakılan operatör **silinmez** (audit atfı bozulmasın); oturumları biter. **Son aktif `superadmin`
 devre dışı bırakılamaz ya da rolü düşürülemez** (409 `platform_last_superadmin`; panel "önce başka bir
 operatörü süper yönetici yapın" der; sayım kilit altındadır).
@@ -147,7 +159,10 @@ Operatör authenticator'ını kaybetti.
    `POST $BASE/auth/recovery/regenerate`; audit `admin.recovery_codes_regenerated`. Kodlar azalınca beklemeyin.
 2. **Kurtarma kodu da yok, başka bir `superadmin` var:** o kişi Yöneticiler → operatör satırı → **İşlemler → Doğrulayıcıyı sıfırla**
    yapar (API: `POST /admins/{adminId}/reset-two-factor`; S, TOTP gerekli, gerekçe; audit `admin.two_factor_reset`). Sıfırlama authenticator'ı, kurtarma
-   sayfasını ve operatörün tüm oturumlarını siler; sonraki giriş yalnız yeni authenticator kaydettirebilir.
+   sayfasını ve operatörün tüm oturumlarını siler; sonraki giriş yalnız parolayla açılır (tm 482) ve operatör
+   doğrulayıcıyı **Hesabım → İki adımlı doğrulama**'dan yeniden açar.
+   Doğrulayıcı **elinde** olan operatör kendi isteğiyle kapatmak isterse sıfırlamaya gerek yok: **Hesabım → İki
+   adımlı doğrulama → Doğrulamayı kapat** (parola + kod ya da kurtarma kodu).
 3. **Tek superadmin ve ikisi de yok:** API kendi 2FA'sını sıfırlatmaz; sunucu kabuğundan Ek A.2.
 4. **Kimlik doğrulaması şart:** sıfırlamayı isteyenin gerçekten o kişi olduğunu (görüntülü görüşme, bilinen
    ikinci kanal) doğrulayın; gerekçeye yöntemi yazın. Panel bu yüzden **"kimliğini doğruladım"** kutusu
@@ -464,7 +479,8 @@ kim/ne zaman/neden'i elle bir incident notuna yazın. Hepsi veritabanı sahibi r
 `DELETE FROM platform_admins WHERE email = '<yanlış>'` (oturum ve kurtarma kodları birlikte silinir; notu/kredisi/
 impersonation kaydı olan operatör silinemez — `RESTRICT`), ardından §1'deki komutu doğru e-postayla yeniden çalıştırın.
 
-**A.2 Tek superadmin 2FA'sını kaybetti** (§3.3). Panelin `reset-two-factor` işlemiyle aynı etki:
+**A.2 Tek superadmin 2FA'sını kaybetti** (§3.3). Panelin `reset-two-factor` işlemiyle aynı etki; sonraki giriş
+yalnız parolayla açılır (tm 482) ve doğrulayıcı panelden yeniden açılır:
 
 ```sql
 BEGIN;

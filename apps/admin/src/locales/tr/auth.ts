@@ -30,9 +30,9 @@ export const auth: Messages = {
   'auth.enroll.title': 'Doğrulayıcınızı kurun',
   'auth.enroll.description':
     'Platform erişimi ikinci bir doğrulama ister. Bu hesabı bir doğrulayıcı uygulamaya ekleyin, sonra bir kodla onaylayın.',
-  'auth.enroll.qrLabel': 'Do�rulay�c� uygulaman�z i�in QR kod',
+  'auth.enroll.qrLabel': 'Doğrulayıcı uygulamanız için QR kod',
   'auth.enroll.qrHint':
-    'Do�rulay�c� uygulaman�zla tarat�n. Tarayam�yorsan�z a�a��daki anahtar� kullan�n.',
+    'Doğrulayıcı uygulamanızla taratın. Tarayamıyorsanız aşağıdaki anahtarı kullanın.',
   'auth.enroll.secretLabel': 'Gizli anahtar',
   'auth.enroll.secretHint': 'Doğrulayıcı uygulamanıza yazın ya da aşağıdaki bağlantıyı açın.',
   'auth.enroll.openLink': 'Doğrulayıcı uygulamada aç',

@@ -14,7 +14,9 @@ describe('RatingBadge', () => {
     expect(badge).toHaveTextContent('Rated bad (with a comment)');
     expect(badge).toHaveClass('text-danger');
     // The glyph is decoration; the words are what a screen reader hears.
-    expect(badge.querySelector('[aria-hidden="true"]')).toHaveTextContent('👎');
+    expect(badge.querySelector('[aria-hidden="true"]')?.getAttribute('data-icon')).toBe(
+      'thumbsDown',
+    );
 
     rerender(<RatingBadge value="good" hasComment={false} />);
     expect(screen.getByTestId('rating-badge')).toHaveTextContent('Rated good');

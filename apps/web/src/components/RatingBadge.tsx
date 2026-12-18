@@ -10,6 +10,7 @@
 import { useState, type ReactElement } from 'react';
 import type { RatingValue } from '@siyahtus/types';
 import { useTranslate } from '../lib/i18n.js';
+import { Icon } from './ui/Icon.js';
 
 /** Characters a comment shows before "Show all". */
 export const RATING_COMMENT_PREVIEW = 160;
@@ -32,7 +33,7 @@ export function RatingBadge({
         value === 'bad' ? 'text-danger' : 'text-success'
       } ${className}`}
     >
-      <span aria-hidden="true">{value === 'bad' ? '👎' : '👍'}</span>
+      <Icon name={value === 'bad' ? 'thumbsDown' : 'thumbsUp'} size={12} />
       <span>{t(key)}</span>
     </span>
   );

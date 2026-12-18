@@ -28,6 +28,7 @@ import { useTranslate } from '../lib/i18n.js';
 import { COPILOT_FIELD_ATTRIBUTE } from '../lib/shortcuts.js';
 import { Skeleton } from './Skeleton.js';
 import { Panel } from './ui/index.js';
+import { Icon } from './ui/Icon.js';
 
 export function CopilotDrawer(): ReactElement | null {
   const open = useCopilotDrawerStore((s) => s.open);
@@ -77,7 +78,7 @@ function OpenDrawer(): ReactElement {
       label={t('shell.copilot.drawer.label')}
       title={
         <span className="flex items-center gap-1.5">
-          <span aria-hidden="true">✧</span> {t('shell.copilot.drawer.title')}
+          <Icon name="ai" className="text-content-brand" /> {t('shell.copilot.drawer.title')}
         </span>
       }
       className="w-details shrink-0 border-l border-border"

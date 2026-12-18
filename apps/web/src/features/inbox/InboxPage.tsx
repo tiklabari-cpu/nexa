@@ -109,6 +109,8 @@ import {
 import { parseChatSort, writeChatSort, type ChatSort } from './chat-sort.js';
 import { timelineAddress } from '../timeline/timeline.js';
 import type { InboxView, TicketView, TrafficTab } from './types.js';
+import { Icon } from '../../components/ui/Icon.js';
+import type { IconName } from '../../components/ui/Icon.js';
 
 /**
  * The Chats group, in the PRD's own order (02.1.1): All · My chats · Queued ·
@@ -117,14 +119,14 @@ import type { InboxView, TicketView, TrafficTab } from './types.js';
  * agent is watching without owning — the Traffic board's Supervise action is
  * what puts one here.
  */
-const VIEWS: Array<{ id: InboxView; icon: string }> = [
-  { id: 'all', icon: '▤' },
-  { id: 'my', icon: '◍' },
-  { id: 'team', icon: '◎' },
-  { id: 'queued', icon: '◔' },
-  { id: 'unassigned', icon: '◌' },
-  { id: 'supervised', icon: '◉' },
-  { id: 'archived', icon: '▣' },
+const VIEWS: Array<{ id: InboxView; icon: IconName }> = [
+  { id: 'all', icon: 'inbox' },
+  { id: 'my', icon: 'mine' },
+  { id: 'team', icon: 'team' },
+  { id: 'queued', icon: 'queued' },
+  { id: 'unassigned', icon: 'unassigned' },
+  { id: 'supervised', icon: 'supervised' },
+  { id: 'archived', icon: 'archive' },
 ];
 
 /**
@@ -133,9 +135,9 @@ const VIEWS: Array<{ id: InboxView; icon: string }> = [
  * AI-resolution set ADR-09 bills for — the same conversations Reports counts as
  * "Automated".
  */
-const AI_VIEWS: Array<{ id: InboxView; icon: string }> = [
-  { id: 'ai', icon: '✦' },
-  { id: 'ai_solved', icon: '✓' },
+const AI_VIEWS: Array<{ id: InboxView; icon: IconName }> = [
+  { id: 'ai', icon: 'ai' },
+  { id: 'ai_solved', icon: 'solved' },
 ];
 
 /** Display word per chat-list view — shared by `VIEWS` and `AI_VIEWS`, one `InboxView`. */
@@ -161,11 +163,11 @@ const VIEW_LABEL_KEY: Record<InboxView, string> = {
  */
 type Selection = { kind: 'chat'; view: InboxView } | { kind: 'ticket' };
 
-const TICKET_VIEWS: Array<{ id: TicketView; icon: string }> = [
-  { id: 'all', icon: '▦' },
-  { id: 'unassigned', icon: '◇' },
-  { id: 'my_open', icon: '◈' },
-  { id: 'solved', icon: '✓' },
+const TICKET_VIEWS: Array<{ id: TicketView; icon: IconName }> = [
+  { id: 'all', icon: 'ticket' },
+  { id: 'unassigned', icon: 'unassigned' },
+  { id: 'my_open', icon: 'mine' },
+  { id: 'solved', icon: 'solved' },
 ];
 
 const TICKET_VIEW_LABEL_KEY: Record<TicketView, string> = {
@@ -688,7 +690,7 @@ export function InboxPage(): ReactElement {
             aria-controls={VIEWS_NAV_ID}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border px-3 text-sm font-medium text-content-secondary hover:bg-surface-2"
           >
-            <span aria-hidden="true">☰</span>
+            <Icon name="menu" />
             {t('inbox.rail.open')}
           </button>
           <h1 className="min-w-0 flex-1 truncate text-lg font-semibold">{t('inbox.rail.title')}</h1>
@@ -731,7 +733,7 @@ export function InboxPage(): ReactElement {
                   aria-label={t('inbox.rail.close')}
                   className="flex min-h-11 min-w-11 items-center justify-center rounded-md text-content-tertiary hover:bg-surface-2 hover:text-content"
                 >
-                  <span aria-hidden="true">✕</span>
+                  <Icon name="close" size={18} />
                 </button>
               </>
             ) : (
@@ -797,7 +799,7 @@ export function InboxPage(): ReactElement {
             <li>
               <ViewButton
                 label={t('inbox.rail.ticketView.more')}
-                icon="⋯"
+                icon="more"
                 active={false}
                 onClick={() => selectTicketView('all')}
               />
@@ -1548,7 +1550,7 @@ function ViewButton({
   onClick,
 }: {
   label: string;
-  icon: string;
+  icon: IconName;
   active: boolean;
   /** `null` is a failed read: a dash, not a stale or zero figure. */
   count?: number | null;
@@ -1565,9 +1567,7 @@ function ViewButton({
           : 'text-content-secondary hover:bg-surface-2'
       }`}
     >
-      <span aria-hidden="true" className="text-content-tertiary">
-        {icon}
-      </span>
+      <Icon name={icon} className="text-content-tertiary" />
       <span className="flex-1">{label}</span>
       {count !== undefined && (
         <span className="tabular text-2xs text-content-tertiary">
@@ -1661,7 +1661,7 @@ function ViewsGroup({
                         : 'text-content-secondary hover:bg-surface-2'
                     }`}
                   >
-                    <span aria-hidden="true">{channel.icon}</span>
+                    <Icon name={channel.icon} className="text-content-tertiary" />
                     <span className="flex-1">{channel.label}</span>
                     <StatusDot tone="success" label={t('inbox.rail.channelConnected')} />
                   </button>
@@ -1681,9 +1681,7 @@ function ViewsGroup({
                 onClick={() => onSelectSaved(saved)}
                 className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-sm text-content-secondary transition-colors hover:bg-surface-2"
               >
-                <span aria-hidden="true" className="text-content-tertiary">
-                  ★
-                </span>
+                <Icon name="star" className="text-content-tertiary" />
                 <span className="flex-1 truncate">{saved.name}</span>
               </button>
               <button
@@ -1692,7 +1690,7 @@ function ViewsGroup({
                 aria-label={t('inbox.rail.savedView.remove', { name: saved.name })}
                 className="shrink-0 rounded-md px-1.5 py-1 text-2xs text-content-tertiary opacity-0 transition-opacity hover:text-danger focus:opacity-100 group-hover:opacity-100"
               >
-                ✕
+                <Icon name="close" size={14} />
               </button>
             </li>
           ))}
@@ -1731,7 +1729,7 @@ function AddSavedView({ onAdd }: { onAdd: (name: string) => SavedView | null }):
           onClick={() => setOpen(true)}
           className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-2xs font-medium text-content-tertiary transition-colors hover:bg-surface-2"
         >
-          <span aria-hidden="true">＋</span>
+          <Icon name="add" />
           {t('inbox.rail.savedView.saveCurrent')}
         </button>
       </div>

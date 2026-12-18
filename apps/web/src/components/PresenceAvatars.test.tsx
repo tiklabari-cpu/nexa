@@ -125,10 +125,10 @@ describe('presence avatars', () => {
       screen.getByRole('img', { name: 'Ria Nakamura — online, not accepting chats' }),
     ).toBeInTheDocument();
 
-    const glyphs = Array.from(container.querySelectorAll('[aria-hidden="true"]')).map(
-      (node) => node.textContent,
+    const shapes = Array.from(container.querySelectorAll('[data-status-shape]')).map((node) =>
+      node.getAttribute('data-status-shape'),
     );
-    expect(glyphs).toEqual(['●', '◐']);
+    expect(shapes).toEqual(['filled', 'half']);
   });
 
   it('leaves offline teammates and the signed-in agent out of the group', async () => {

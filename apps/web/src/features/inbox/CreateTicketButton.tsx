@@ -16,6 +16,7 @@ import { useState, type ReactElement } from 'react';
 import { existingTicketIdOf, useCreateTicketFromChat } from './useTickets.js';
 import { useTranslate } from '../../lib/i18n.js';
 import { actionClass } from './headerAction.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 export function CreateTicketButton({
   chatId,
@@ -56,7 +57,7 @@ export function CreateTicketButton({
         title={t('inbox.createTicket.cta')}
         className={actionClass(compact)}
       >
-        {compact ? <span aria-hidden="true">▤</span> : t('inbox.createTicket.cta')}
+        {compact ? <Icon name="ticketNew" /> : t('inbox.createTicket.cta')}
       </button>
 
       {open && (

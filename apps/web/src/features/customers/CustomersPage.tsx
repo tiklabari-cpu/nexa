@@ -52,6 +52,7 @@ import {
 } from './customers-filters.js';
 import { CustomersTabs } from './CustomersTabs.js';
 import type { CustomerSummary, Segment } from './types.js';
+import { Icon, type IconName } from '../../components/ui/Icon.js';
 
 const SEGMENTS: Array<{ id: Segment; labelKey: string }> = [
   { id: 'all', labelKey: 'customers.page.segment.all' },
@@ -289,7 +290,7 @@ export function CustomersPage(): ReactElement {
             onClick={() => setSelectedId(null)}
             className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium text-content-secondary hover:bg-surface-2 hover:text-content"
           >
-            <span aria-hidden="true">‹</span>
+            <Icon name="previous" />
             {t('customers.page.backToList')}
           </button>
           {detailPanel}
@@ -529,7 +530,11 @@ function ColumnHeader({
 
   const key = column.key;
   const active = sort.key === key;
-  const glyph = active ? (sort.order === 'asc' ? '▲' : '▼') : '↕';
+  const glyph: IconName = active
+    ? sort.order === 'asc'
+      ? 'sortAscending'
+      : 'sortDescending'
+    : 'sortable';
   return (
     <th scope="col" aria-sort={ariaSortFor(sort, key)} className={className}>
       <button
@@ -540,8 +545,8 @@ function ColumnHeader({
         }`}
       >
         <span>{label}</span>
-        <span aria-hidden="true" className={active ? '' : 'text-content-tertiary'}>
-          {glyph}
+        <span className={active ? 'flex' : 'flex text-content-tertiary'}>
+          <Icon name={glyph} size={12} />
         </span>
       </button>
     </th>

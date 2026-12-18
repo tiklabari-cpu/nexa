@@ -36,6 +36,7 @@ import type { ReactElement } from 'react';
 import type { RoutingStatus } from '@siyahtus/types';
 import { useApiClient, useAuth } from '../lib/auth-store.js';
 import { useTranslate, type TFunction } from '../lib/i18n.js';
+import { StatusShape, type StatusShapeKind } from './StatusDot.js';
 
 /** Faces shown before the rest collapse into a single "+N". */
 const VISIBLE = 4;
@@ -61,9 +62,9 @@ interface PresenceMember {
 /** A teammate is *present* in either of these; `offline` is the absence. */
 type OnlineStatus = Exclude<RoutingStatus, 'offline'>;
 
-const STATUS_GLYPH: Record<OnlineStatus, string> = {
-  accepting_chats: '●',
-  not_accepting_chats: '◐',
+const STATUS_SHAPE: Record<OnlineStatus, StatusShapeKind> = {
+  accepting_chats: 'filled',
+  not_accepting_chats: 'half',
 };
 
 const STATUS_RING: Record<OnlineStatus, string> = {
@@ -162,9 +163,9 @@ export function PresenceAvatars({ pinned }: { pinned: boolean }): ReactElement |
             </span>
             <span
               aria-hidden="true"
-              className={`absolute -bottom-1 -right-0.5 text-2xs leading-none ${STATUS_TEXT[status]}`}
+              className={`absolute -bottom-0.5 -right-0.5 flex rounded-full bg-rail p-px ${STATUS_TEXT[status]}`}
             >
-              {STATUS_GLYPH[status]}
+              <StatusShape kind={STATUS_SHAPE[status]} />
             </span>
           </li>
         );

@@ -28,6 +28,7 @@ import { useChatAction } from './useInbox.js';
 import { formatDuration, useLiveDurationSeconds } from './visitDuration.js';
 import type { ChatDetail } from './types.js';
 import { hasAnyScope, type AppChatData } from '@siyahtus/types';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** Just enough of `GET /agents` to name an assignee and say whether they can take work. */
 interface RosterAgent {
@@ -667,9 +668,7 @@ function AssigneePicker({
       trigger={
         <span className="flex items-center gap-1 truncate rounded-sm border border-border px-1.5 py-0.5 text-xs hover:bg-surface-2">
           <span className="truncate">{assigneeName}</span>
-          <span aria-hidden="true" className="text-content-tertiary">
-            ▾
-          </span>
+          <Icon name="expand" size={12} className="text-content-tertiary" />
         </span>
       }
       panelClassName="right-0 mt-1 max-h-80 w-60 overflow-y-auto p-1"
@@ -756,8 +755,8 @@ function TeammateList({
               }}
               className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-surface-2 disabled:cursor-default disabled:opacity-60"
             >
-              <span aria-hidden="true" className="w-3 shrink-0 text-content-tertiary">
-                {current ? '✓' : ''}
+              <span aria-hidden="true" className="flex w-3 shrink-0 text-content-tertiary">
+                {current && <Icon name="check" size={12} />}
               </span>
               <span className="min-w-0 flex-1 truncate">
                 {agent.name ?? t('inbox.details.takeover.fallbackName')}

@@ -35,6 +35,7 @@ import { useNarrow } from './useNarrow.js';
 import { SendToQaModal } from './SendToQaModal.js';
 import { roleAtLeast } from '../team/RoleMenu.js';
 import type { ChatDetail } from './types.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** Below this header width the actions drop their words (the longest Turkish row needs ~690). */
 const NARROW_BELOW = 750;
@@ -86,7 +87,7 @@ export function ThreadHeader({
           title={t('inbox.thread.back')}
           className={actionClass(true)}
         >
-          <span aria-hidden="true">←</span>
+          <Icon name="back" />
         </button>
       )}
       <h2 title={name} className="min-w-0 flex-1 truncate text-sm font-semibold">
@@ -149,7 +150,7 @@ function IdsMenu({ chatId, threadId }: { chatId: string; threadId: string | null
     <Dropdown
       label={t('inbox.thread.ids')}
       triggerTitle={t('inbox.thread.ids')}
-      trigger={<span aria-hidden="true">#</span>}
+      trigger={<Icon name="hash" />}
       triggerClassName={`${actionClass(true)} cursor-pointer`}
       className="shrink-0"
       panelClassName="right-0 top-full mt-1 flex w-max flex-col gap-1.5 p-3 text-xs"
@@ -185,7 +186,7 @@ function ShowDetailsButton({
       title={t('inbox.thread.showDetails')}
       className={actionClass(compact)}
     >
-      <span aria-hidden="true">◧</span>
+      <Icon name="panel" />
       {!compact && t('inbox.thread.detailsLabel')}
     </button>
   );
@@ -211,7 +212,7 @@ function CopilotButton({
       title={t('inbox.thread.copilotLabel')}
       className={actionClass(compact)}
     >
-      <span aria-hidden="true">✧</span>
+      <Icon name="ai" />
       {!compact && t('inbox.thread.copilotLabel')}
     </button>
   );
@@ -247,7 +248,7 @@ function TransferButton({
         title={t('inbox.thread.transfer')}
         className={actionClass(compact)}
       >
-        <span aria-hidden="true">⇄</span>
+        <Icon name="transfer" />
         {!compact && t('inbox.thread.transfer')}
       </button>
       {open && (
@@ -290,7 +291,7 @@ function CopyLinkButton({ chatId, compact }: { chatId: string; compact: boolean 
       title={label}
       className={actionClass(compact)}
     >
-      {compact ? <span aria-hidden="true">{copied ? '✓' : '⧉'}</span> : label}
+      {compact ? <Icon name={copied ? 'check' : 'copy'} /> : label}
     </button>
   );
 }
@@ -322,7 +323,7 @@ function SendToQaButton({
         title={t('inbox.qa.button')}
         className={actionClass(compact)}
       >
-        <span aria-hidden="true">✓</span>
+        <Icon name="check" />
         {!compact && t('inbox.qa.button')}
       </button>
       {open && <SendToQaModal chatId={chatId} threadId={threadId} onClose={() => setOpen(false)} />}

@@ -22,6 +22,7 @@ import {
   type TemplateBadge,
   type TemplateCategory,
 } from './templates.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** Mirrors TemplateGallery.tsx's own copy — see that file's note on why the
  * small Record is duplicated rather than shared. */
@@ -112,9 +113,7 @@ function RecommendedCard({
         <div className="flex items-center justify-between gap-1">
           {category && (
             <span className="flex items-center gap-1 text-2xs font-medium uppercase tracking-wide text-content-tertiary">
-              <span aria-hidden="true" className="text-content-brand">
-                {category.icon}
-              </span>
+              <Icon name={category.icon} size={12} className="text-content-brand" />
               {t(CATEGORY_LABEL_KEYS[category.id])}
             </span>
           )}

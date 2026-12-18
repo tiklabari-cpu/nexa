@@ -40,6 +40,7 @@ import {
   TICKET_BULK_MAX,
 } from './ticket-selection.js';
 import type { Ticket, TicketStatus } from './types.js';
+import { Icon, type IconName } from '../../components/ui/Icon.js';
 
 /** Solved and closed read as done; spam is its own thing, and not a success. */
 function statusTone(status: TicketStatus): 'success' | 'warning' | 'neutral' | 'danger' {
@@ -125,7 +126,11 @@ function ColumnHeader({
 
   const key = column.key;
   const active = sort.key === key;
-  const glyph = active ? (sort.order === 'asc' ? '▲' : '▼') : '↕';
+  const glyph: IconName = active
+    ? sort.order === 'asc'
+      ? 'sortAscending'
+      : 'sortDescending'
+    : 'sortable';
   return (
     <th scope="col" aria-sort={ariaSortFor(sort, key)} className={className}>
       <button
@@ -136,8 +141,8 @@ function ColumnHeader({
         }`}
       >
         <span>{label}</span>
-        <span aria-hidden="true" className={active ? '' : 'text-content-tertiary'}>
-          {glyph}
+        <span className={active ? 'flex' : 'flex text-content-tertiary'}>
+          <Icon name={glyph} size={12} />
         </span>
       </button>
     </th>

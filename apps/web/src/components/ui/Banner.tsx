@@ -20,13 +20,14 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslate } from '../../lib/i18n.js';
 import { cn } from './cn.js';
+import { Icon, type IconName } from './Icon.js';
 
 export type BannerTone = 'info' | 'success' | 'warning' | 'danger' | 'brand' | 'neutral';
 
 interface ToneStyle {
   container: string;
   icon: string;
-  glyph: string;
+  glyph: IconName;
   defaultRole: 'status' | 'alert';
 }
 
@@ -34,37 +35,37 @@ const TONES: Record<BannerTone, ToneStyle> = {
   info: {
     container: 'border-info/30 bg-info/10',
     icon: 'text-info',
-    glyph: 'ℹ',
+    glyph: 'info',
     defaultRole: 'status',
   },
   success: {
     container: 'border-success/30 bg-success/10',
     icon: 'text-success',
-    glyph: '✓',
+    glyph: 'success',
     defaultRole: 'status',
   },
   warning: {
     container: 'border-warning/30 bg-warning/10',
     icon: 'text-warning',
-    glyph: '⚠',
+    glyph: 'warning',
     defaultRole: 'status',
   },
   danger: {
     container: 'border-danger/30 bg-danger/10',
     icon: 'text-danger',
-    glyph: '⚠',
+    glyph: 'danger',
     defaultRole: 'alert',
   },
   brand: {
     container: 'border-brand-500/30 bg-brand-500/10',
     icon: 'text-content-brand',
-    glyph: '◈',
+    glyph: 'ai',
     defaultRole: 'status',
   },
   neutral: {
     container: 'border-border bg-surface-2',
     icon: 'text-content-tertiary',
-    glyph: '•',
+    glyph: 'info',
     defaultRole: 'status',
   },
 };
@@ -154,8 +155,8 @@ export function Banner({
       )}
     >
       {icon !== false && (
-        <span aria-hidden="true" className={cn('mt-0.5 shrink-0 leading-5', style.icon)}>
-          {icon ?? style.glyph}
+        <span aria-hidden="true" className={cn('flex h-5 shrink-0 items-center', style.icon)}>
+          {icon ?? <Icon name={style.glyph} />}
         </span>
       )}
 
@@ -173,7 +174,7 @@ export function Banner({
           aria-label={dismissLabel ?? t('common.actions.dismiss')}
           className="-mr-1 shrink-0 rounded-md p-1 text-content-tertiary hover:bg-black/5 hover:text-content dark:hover:bg-white/10"
         >
-          <span aria-hidden="true">×</span>
+          <Icon name="close" />
         </button>
       )}
     </div>

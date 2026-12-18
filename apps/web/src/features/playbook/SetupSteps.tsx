@@ -12,6 +12,7 @@ import { Card } from '../../components/Page.js';
 import { useTranslate } from '../../lib/i18n.js';
 import type { Readiness } from './readiness.js';
 import type { PlaybookView } from './playbook-tabs.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 export function SetupSteps({
   readiness,
@@ -39,12 +40,10 @@ export function SetupSteps({
         <ol className="flex flex-col gap-1.5">
           {steps.map((step) => (
             <li key={step.target} className="flex flex-wrap items-center gap-2 text-sm">
-              <span
-                aria-hidden="true"
+              <Icon
+                name={step.done ? 'success' : 'pending'}
                 className={step.done ? 'text-success' : 'text-content-tertiary'}
-              >
-                {step.done ? '✓' : '○'}
-              </span>
+              />
               <span className={step.done ? 'text-content-tertiary line-through' : undefined}>
                 {t(step.labelKey)}
               </span>

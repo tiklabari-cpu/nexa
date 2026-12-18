@@ -62,6 +62,7 @@ import {
   type PrechatConfig,
   type PrechatFieldKey,
 } from '@siyahtus/types';
+import { Icon } from '../../components/ui/Icon.js';
 
 export function ChatFormsSettings({ canEdit }: { canEdit: boolean }): ReactElement {
   const t = useTranslate();
@@ -533,7 +534,7 @@ function OptionsEditor({
             aria-label={t('settings.chatForms.options.removeAria', { index: index + 1 })}
             className="rounded border border-border px-1.5 py-0.5 text-2xs text-content-secondary transition-colors hover:bg-surface-2 hover:text-danger"
           >
-            ✕
+            <Icon name="close" size={14} />
           </button>
         </div>
       ))}

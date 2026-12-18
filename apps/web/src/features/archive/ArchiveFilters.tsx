@@ -44,6 +44,7 @@ import {
   useSavedArchiveFilters,
 } from './saved-filters.js';
 import { useAgentRoster, useDayBoundary, useTagLibrary } from './useArchive.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 const CHIP_BASE =
   'inline-flex items-center rounded-full border text-xs transition-colors focus-within:ring-2 focus-within:ring-brand-500/40';
@@ -126,7 +127,7 @@ export function Chip({
           aria-label={t('archive.filter.clearOne', { label })}
           className="rounded-full py-1 pl-0.5 pr-2 text-content-secondary hover:text-content"
         >
-          <span aria-hidden="true">×</span>
+          <Icon name="close" />
         </button>
       )}
     </div>
@@ -347,7 +348,7 @@ export function ArchiveFilters({
                 aria-label={t('archive.filter.date.earlier')}
                 className={cn(STEP_BUTTON, 'rounded-l-full pl-2.5')}
               >
-                <span aria-hidden="true">‹</span>
+                <Icon name="previous" />
               </button>
             ) : undefined
           }
@@ -360,7 +361,7 @@ export function ArchiveFilters({
                 aria-label={t('archive.filter.date.later')}
                 className={STEP_BUTTON}
               >
-                <span aria-hidden="true">›</span>
+                <Icon name="next" />
               </button>
             ) : undefined
           }
@@ -664,7 +665,7 @@ function SavedFilters({
                       aria-label={t('archive.filter.saved.delete', { name: entry.name })}
                       className="rounded px-1.5 py-1 text-content-secondary hover:text-danger"
                     >
-                      <span aria-hidden="true">×</span>
+                      <Icon name="close" />
                     </button>
                   </li>
                 ))}

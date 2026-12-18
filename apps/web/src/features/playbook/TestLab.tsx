@@ -39,6 +39,7 @@ import { RunResults, runStatusTone } from './RunResults.js';
 import { SandboxChat } from './SandboxChat.js';
 import { ScenarioEditor } from './ScenarioEditor.js';
 import type { Skill } from './types.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 const button =
   'rounded-md border border-border px-3 py-1.5 text-sm text-content-secondary transition-colors hover:bg-surface-2 disabled:opacity-50';
@@ -419,8 +420,8 @@ function CompliancePackCard({
       <Card>
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold">
-              <span aria-hidden="true">🔒 </span>
+            <h3 className="flex items-center gap-1.5 text-sm font-semibold">
+              <Icon name="lock" size={14} />
               {t('playbook.test.pack.title')}
             </h3>
             <p className="mt-0.5 text-2xs text-content-tertiary">

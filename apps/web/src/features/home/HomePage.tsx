@@ -37,6 +37,7 @@ import {
   scoreDelta,
   type DeltaDirection,
 } from './dashboard.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 export function HomePage(): ReactElement {
   const t = useTranslate();
@@ -165,7 +166,7 @@ function ActivationChecklist({
                       : 'border border-border text-content-tertiary'
                   }`}
                 >
-                  {step.done ? '✓' : ''}
+                  {step.done && <Icon name="check" size={14} />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p

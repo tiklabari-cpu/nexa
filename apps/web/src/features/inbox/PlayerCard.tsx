@@ -26,6 +26,7 @@ import { useTranslate, type TFunction } from '../../lib/i18n.js';
 import { RiskChips } from '../risk/RiskChips.js';
 import type { ChatEvent } from './types.js';
 import { contactField, conversationSeconds, useCustomerContext } from './useCustomerContext.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** The connection a read-only transcript is open for. */
 interface OpenConnection {
@@ -219,7 +220,7 @@ function ConversationRow({
         className="flex flex-col gap-0.5 text-xs text-content-tertiary"
       >
         <span className="flex items-center gap-1.5">
-          <span aria-hidden="true">🔒</span>
+          <Icon name="lock" size={12} />
           <span className="tabular">{when}</span>
           <span>{t('inbox.playerCard.restricted')}</span>
         </span>

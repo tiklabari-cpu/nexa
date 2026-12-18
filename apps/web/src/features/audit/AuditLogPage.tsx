@@ -80,6 +80,7 @@ import {
   type Roster,
   type RosterMember,
 } from './audit-labels.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 interface AuditLogEntry {
   id: string;
@@ -634,7 +635,7 @@ export function AuditLogPage(): ReactElement {
                                   time: formatDateTime(entry.created_at) ?? entry.created_at,
                                 })}
                               </span>
-                              <span aria-hidden="true">{expanded ? '▾' : '▸'}</span>
+                              <Icon name={expanded ? 'expand' : 'next'} />
                             </button>
                           </td>
                           <td className="whitespace-nowrap px-4 py-2.5 text-content-secondary">
@@ -877,7 +878,7 @@ function AuditFilters({
             className="rounded-md border border-border bg-inset px-2 py-1 text-content"
           />
         </label>
-        <span aria-hidden="true">→</span>
+        <Icon name="forward" />
         <label className="flex items-center gap-1">
           <span className="sr-only">{t('audit.toDateAriaLabel')}</span>
           <input

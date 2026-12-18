@@ -50,6 +50,7 @@ import { useTranslate } from '../../lib/i18n.js';
 import { useDeployment } from '../../lib/deployment.js';
 import { usePageTitle } from '../../lib/document-title.js';
 import { useStepper } from '../../lib/stepper.js';
+import { Icon, type IconName } from '../../components/ui/Icon.js';
 
 type StepId = 'welcome' | 'website' | 'channels' | 'company' | 'team';
 
@@ -412,13 +413,13 @@ function WebsiteStep(): ReactElement {
 /** The catalogue Settings → Channels shows, minus Website (the previous step
  *  already covers it). Icon + name only — live status/connect belongs to that
  *  screen, not a preview of it. */
-const CHANNEL_PREVIEW: readonly { id: string; icon: string }[] = [
-  { id: 'email', icon: '✉️' },
-  { id: 'messenger', icon: '📨' },
-  { id: 'whatsapp', icon: '📱' },
-  { id: 'instagram', icon: '📷' },
-  { id: 'telegram', icon: '✈️' },
-  { id: 'sms', icon: '💬' },
+const CHANNEL_PREVIEW: readonly { id: string; icon: IconName }[] = [
+  { id: 'email', icon: 'email' },
+  { id: 'messenger', icon: 'messenger' },
+  { id: 'whatsapp', icon: 'whatsapp' },
+  { id: 'instagram', icon: 'instagram' },
+  { id: 'telegram', icon: 'telegram' },
+  { id: 'sms', icon: 'sms' },
 ];
 
 /**
@@ -438,7 +439,7 @@ function ChannelsStep(): ReactElement {
             key={id}
             className="flex items-center gap-2 rounded-md border border-border bg-inset px-3 py-2 text-sm"
           >
-            <span aria-hidden="true">{icon}</span>
+            <Icon name={icon} className="text-content-tertiary" />
             <span>{t(`auth.onboarding.channels.${id}`)}</span>
           </li>
         ))}

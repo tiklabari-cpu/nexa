@@ -327,6 +327,7 @@ const TEXT_FREE_FILES: readonly string[] = [
   'src/components/ui/ConditionFilters.tsx',
   'src/components/ui/Dropdown.tsx',
   'src/components/ui/Modal.tsx',
+  'src/components/ui/Icon.tsx',
   // Not a design-system primitive but the same shape of exemption: every word
   // `renderRichText` puts on screen is `content` lifted from a chat message,
   // never chrome of its own — and PRD §9 excludes conversation content from

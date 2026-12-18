@@ -29,6 +29,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslate } from '../lib/i18n.js';
+import { Icon } from './ui/Icon.js';
 
 export type CopyIdKind = 'thread' | 'chat';
 
@@ -122,7 +123,7 @@ export function CopyId({
         aria-label={t('common.copyId.copy', { label })}
         className="inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-content-tertiary hover:bg-surface-2 hover:text-content"
       >
-        <span aria-hidden="true">{copied ? '✓' : '⧉'}</span>
+        <Icon name={copied ? 'check' : 'copy'} size={14} />
       </button>
       <span role="status" className={copied ? 'text-success' : 'sr-only'}>
         {copied ? t('common.copyId.copied') : ''}

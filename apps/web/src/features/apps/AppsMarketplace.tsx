@@ -83,6 +83,7 @@ import { FieldError, useForm } from '../../lib/form.js';
 import { translateOr, useTranslate, type TFunction } from '../../lib/i18n.js';
 import { chunkIntoRows, columnsForWidth } from './app-grid.js';
 import { liveConnectErrorText } from './live-errors.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 const APPS_KEY = ['settings', 'apps'] as const;
 
@@ -752,9 +753,7 @@ function ConsentDialog({
       <ul className="mt-1 flex flex-col gap-1.5">
         {app.scopes.map((scope) => (
           <li key={scope} className="flex items-center gap-2 text-xs">
-            <span aria-hidden="true" className="text-success">
-              ✓
-            </span>
+            <Icon name="check" size={14} className="text-success" />
             <code className="text-2xs">{scope}</code>
           </li>
         ))}

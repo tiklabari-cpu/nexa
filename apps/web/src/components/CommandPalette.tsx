@@ -79,6 +79,8 @@ import {
   loadSavedReportViews,
   searchReportViews,
 } from '../features/reports/report-views.js';
+import { Icon } from './ui/Icon.js';
+import type { IconName } from './ui/Icon.js';
 
 const CUSTOMER_READ = ['customers:ro', 'customers:rw'];
 const TICKET_READ = ['tickets--all:ro', 'tickets--access:ro', 'tickets--all:rw'];
@@ -96,15 +98,15 @@ const AI_QUERY_SCOPE = ['reports_read'];
 const REPORT_VIEW_SCOPE = ['reports_read'];
 /** Settings sections and report views the palette adds below the destinations. */
 const SECTION_RESULT_LIMIT = 6;
-const SETTINGS_ICON = '⚙';
-const REPORT_ICON = '◆';
+const SETTINGS_ICON: IconName = 'settings';
+const REPORT_ICON: IconName = 'reports';
 /** Words that find the "Search the archive" row besides its label. */
 const ARCHIVE_KEYWORDS = ['archive', 'arşiv', 'arsiv', 'message', 'mesaj'];
-const ARCHIVE_ICON = '⌕';
-/** One glyph for the whole group — an action is a switch, not a place. */
-const ACTION_ICON = '⏻';
-/** Echoes Copilot's own glyph — both surfaces are "ask the assistant". */
-const AI_ICON = '✧';
+const ARCHIVE_ICON: IconName = 'search';
+/** One icon for the whole group — an action is a switch, not a place. */
+const ACTION_ICON: IconName = 'action';
+/** Echoes Copilot's own icon — both surfaces are "ask the assistant". */
+const AI_ICON: IconName = 'ai';
 /** A pause this long sends the query; typing on cancels it. */
 const SEARCH_DEBOUNCE_MS = 250;
 /** Matches the palette shows — the server's best, exact numbers first. */
@@ -596,9 +598,7 @@ export function CommandPalette(): ReactElement | null {
           onMouseDown={(event) => event.stopPropagation()}
         >
           <div className="flex items-center gap-2 border-b border-border px-4">
-            <span aria-hidden="true" className="text-content-tertiary">
-              ⌕
-            </span>
+            <Icon name="search" className="text-content-tertiary" />
             {archiveMode && (
               <button
                 type="button"
@@ -607,7 +607,7 @@ export function CommandPalette(): ReactElement | null {
                 onClick={() => setArchiveMode(false)}
                 className="shrink-0 rounded-sm border border-border px-1.5 py-0.5 text-2xs text-content-secondary hover:text-content"
               >
-                {t('palette.archive.group')} ✕
+                {t('palette.archive.group')} <Icon name="close" size={12} className="inline" />
               </button>
             )}
             <input
@@ -690,9 +690,7 @@ export function CommandPalette(): ReactElement | null {
                           : 'hover:bg-surface-2'
                       }`}
                     >
-                      <span aria-hidden="true" className="text-content-tertiary">
-                        {command.icon}
-                      </span>
+                      <Icon name={command.icon} className="text-content-tertiary" />
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="truncate font-medium">{command.label}</span>
@@ -835,7 +833,7 @@ function recordResult(
         label: record.title ?? t('palette.unnamedVisitor'),
         sub: record.subtitle ?? undefined,
         ...(record.matched_on === 'customer_id' ? { badge: t('ids.customer.label') } : {}),
-        icon: '◫',
+        icon: 'customer',
       };
     case 'ticket':
       return {
@@ -844,7 +842,7 @@ function recordResult(
         label: record.title ?? '',
         sub: line(`#${record.ticket_id}`, record.subtitle),
         ...(record.matched_on === 'ticket_id' ? { badge: t('ids.ticket.label') } : {}),
-        icon: '▦',
+        icon: 'ticket',
       };
     case 'chat':
       return {
@@ -853,7 +851,7 @@ function recordResult(
         label: record.title ?? t('palette.visitor'),
         sub: line(record.chat_id, at),
         badge: t('ids.thread.label'),
-        icon: '▤',
+        icon: 'conversation',
       };
     case 'connection':
       return {
@@ -862,7 +860,7 @@ function recordResult(
         label: record.title ?? t('palette.visitor'),
         sub: line(record.thread_id, `${t('ids.thread.label')} ${record.chat_id}`, at),
         badge: t('ids.chat.label'),
-        icon: '▤',
+        icon: 'conversation',
       };
     case 'event':
       return {
@@ -871,7 +869,7 @@ function recordResult(
         label: record.title ?? t('palette.visitor'),
         sub: line(record.event_id, at),
         badge: t('ids.event.label'),
-        icon: '▤',
+        icon: 'conversation',
       };
     case 'message':
       // The text search (ID-07) answers only when asked for by `types`, which
@@ -886,7 +884,7 @@ function recordResult(
           ? { sub: record.subtitle, subHighlights: record.highlights ?? [] }
           : {}),
         ...(at ? { badge: at } : {}),
-        icon: '▤',
+        icon: 'conversation',
       };
   }
 }

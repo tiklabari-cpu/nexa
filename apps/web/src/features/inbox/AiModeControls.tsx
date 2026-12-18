@@ -24,6 +24,7 @@ import { actionClass } from './headerAction.js';
 import { SUPERVISOR_ROLES } from './roles.js';
 import { useChatAction } from './useInbox.js';
 import type { AiMode, ChatDetail } from './types.js';
+import { Icon, type IconName } from '../../components/ui/Icon.js';
 
 const TONE: Record<AiMode, StatusTone> = { ai: 'info', human: 'neutral', paused: 'warning' };
 const LABEL = {
@@ -70,7 +71,7 @@ export function AiModeControls({
       </span>
       {actions.pause && (
         <HeaderAction
-          glyph="⏸"
+          glyph="pause"
           label={t('inbox.thread.aiMode.pause')}
           compact={compact}
           onClick={() => setDialog('pause')}
@@ -78,7 +79,7 @@ export function AiModeControls({
       )}
       {actions.giveBack && (
         <HeaderAction
-          glyph="↩"
+          glyph="giveBack"
           label={t('inbox.thread.aiMode.giveBack')}
           compact={compact}
           onClick={() => setDialog('giveBack')}
@@ -96,7 +97,7 @@ function HeaderAction({
   compact,
   onClick,
 }: {
-  glyph: string;
+  glyph: IconName;
   label: string;
   compact: boolean;
   onClick: () => void;
@@ -109,7 +110,7 @@ function HeaderAction({
       title={label}
       className={actionClass(compact)}
     >
-      {compact ? <span aria-hidden="true">{glyph}</span> : label}
+      {compact ? <Icon name={glyph} /> : label}
     </button>
   );
 }

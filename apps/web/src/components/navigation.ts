@@ -1,4 +1,5 @@
 import { AGENT_ROLES, hasAnyScope, roleAtLeast, type AgentRole } from '@siyahtus/types';
+import type { IconName } from './ui/Icon.js';
 
 /**
  * The one list of navigable modules.
@@ -16,7 +17,7 @@ export interface NavDestination {
   to: string;
   /** i18n key resolved with `t()` for the display label + accessible name. */
   labelKey: string;
-  icon: string;
+  icon: IconName;
   /**
    * Extra words the palette should match besides the label — an agent reaching
    * for "subscription" should land on Billing without having to know we call it
@@ -94,7 +95,7 @@ export const MODULES: NavDestination[] = [
   {
     to: '/app/home',
     labelKey: 'nav.home',
-    icon: '⌂',
+    icon: 'home',
     keywords: ['dashboard', 'overview', 'start'],
     // `routes/home.ts`: the dashboard rides report-flavoured data on purpose
     // ("a teammate who may not see Reports may not see the dashboard that
@@ -104,7 +105,7 @@ export const MODULES: NavDestination[] = [
   {
     to: '/app/inbox',
     labelKey: 'nav.inbox',
-    icon: '▤',
+    icon: 'inbox',
     keywords: ['conversations', 'chats', 'tickets'],
     // `GET /chats` (routes/chats.ts) — tenant-wide or the caller's own access;
     // `DEFAULT_AGENT_SCOPES` carries `chats--access:rw`, which implies the `:ro`
@@ -115,7 +116,7 @@ export const MODULES: NavDestination[] = [
   {
     to: '/app/archive',
     labelKey: 'nav.archive',
-    icon: '▣',
+    icon: 'archive',
     keywords: ['history', 'past conversations', 'closed', 'transcripts', 'complaints'],
     // `GET /archive/conversations` (routes/archive.ts, AR-01 · tm 335.1) — the
     // same pair as the inbox: tenant-wide or the caller's own teams, the
@@ -127,7 +128,7 @@ export const MODULES: NavDestination[] = [
   {
     to: '/app/customers',
     labelKey: 'nav.customers',
-    icon: '◫',
+    icon: 'customers',
     keywords: ['people', 'crm', 'leads', 'campaigns', 'traffic'],
     // `GET /customers` (routes/customers.ts) — `customers:ro` is in
     // `DEFAULT_AGENT_SCOPES` directly, so every role reaches this one.
@@ -139,7 +140,7 @@ export const MODULES: NavDestination[] = [
   {
     to: '/app/team',
     labelKey: 'nav.team',
-    icon: '◑',
+    icon: 'team',
     keywords: ['agents', 'groups'],
     // `GET /agents` (routes/agents.ts) — the roster read.
     scope: ['agents--all:ro', 'agents--my:ro'],
@@ -147,7 +148,7 @@ export const MODULES: NavDestination[] = [
   {
     to: '/app/playbook',
     labelKey: 'nav.playbook',
-    icon: '✦',
+    icon: 'playbook',
     keywords: ['skills', 'canned', 'ai'],
     // `routes/playbook.ts`'s `READ` constant, shared by every sub-resource
     // (skills, AI agents, knowledge). Not in `DEFAULT_AGENT_SCOPES` — owners and
@@ -160,7 +161,7 @@ export const MODULES: NavDestination[] = [
   {
     to: '/app/reports',
     labelKey: 'nav.reports',
-    icon: '◆',
+    icon: 'reports',
     keywords: ['analytics', 'metrics', 'kpi'],
     // `GET /reports/overview` (routes/reports.ts). `reports_read--groups` is the
     // team-bounded read a Team Lead holds (RP-01 · tm 368): the same four
@@ -178,7 +179,7 @@ export const FOOTER: NavDestination[] = [
   {
     to: '/app/billing',
     labelKey: 'nav.billing',
-    icon: '◈',
+    icon: 'billing',
     keywords: ['subscription', 'plan', 'invoice', 'payment'],
     // `GET /billing/subscription`'s `BILLING_READ_SCOPES` (routes/reports.ts) —
     // none of the three are in `DEFAULT_AGENT_SCOPES`, so this is admin-only,
@@ -191,7 +192,7 @@ export const FOOTER: NavDestination[] = [
   {
     to: '/app/settings',
     labelKey: 'nav.settings',
-    icon: '⚙',
+    icon: 'settings',
     keywords: ['channels', 'tags', 'notifications', 'preferences'],
     // Settings has no one landing read — each section gates itself
     // (`SettingsPage.tsx`), and most sections are admin-only. `GET
@@ -209,7 +210,7 @@ export const FOOTER: NavDestination[] = [
   {
     to: '/app/developers',
     labelKey: 'nav.developers',
-    icon: '{}',
+    icon: 'developers',
     keywords: ['api', 'oauth', 'partner', 'apps', 'zapier', 'make', 'build your own app'],
     scope: ['access_rules:rw'],
   },
@@ -256,7 +257,7 @@ export function isResponsiveRoute(pathname: string): boolean {
 export const AI_AGENT_LINK: NavDestination = {
   to: '/app/playbook?view=general',
   labelKey: 'nav.aiAgent',
-  icon: '✦',
+  icon: 'aiAgent',
   keywords: [
     'ai agent',
     'assistant',

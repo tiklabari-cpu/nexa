@@ -153,7 +153,7 @@ describe('PaletteResult union', () => {
         id: 'route:/app/inbox',
         group: 'Go to',
         label: 'Inbox',
-        icon: '▤',
+        icon: 'inbox',
         run: () => {},
       },
       {
@@ -162,7 +162,7 @@ describe('PaletteResult union', () => {
         group: 'Customers',
         label: 'Mira Haddad',
         sub: 'mira@acme-customer.localhost',
-        icon: '◫',
+        icon: 'customer',
         run: () => {},
       },
       {
@@ -170,7 +170,7 @@ describe('PaletteResult union', () => {
         id: 'action:toggle-accepting-chats',
         group: 'Actions',
         label: 'Stop Accepting Chats',
-        icon: '⏻',
+        icon: 'action',
         run: () => {},
       },
       {
@@ -178,7 +178,7 @@ describe('PaletteResult union', () => {
         id: 'ai:ask',
         group: 'Ask AI',
         label: "Summarize my team's activity",
-        icon: '✦',
+        icon: 'ai',
         run: () => {},
       },
     ];

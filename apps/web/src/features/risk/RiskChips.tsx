@@ -17,6 +17,7 @@ import type { RiskFlagSeverity } from '@siyahtus/types';
 import { useTranslate } from '../../lib/i18n.js';
 import { useActiveRiskFlags } from './useRiskFlags.js';
 import type { RiskFlagItem } from './riskFlags.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** How many chips the full header draws before the rest fold into "+N". */
 const VISIBLE_CHIPS = 2;
@@ -33,7 +34,7 @@ const GLYPH_TONE: Record<RiskFlagSeverity, string> = {
   info: 'text-content-tertiary',
 };
 
-const GLYPH: Record<RiskFlagSeverity, string> = { urgent: '⚑', high: '⚑', info: '⚐' };
+const FILLED: Record<RiskFlagSeverity, boolean> = { urgent: true, high: true, info: false };
 
 /** One flag: its type, with the severity as a glyph and in the tooltip. */
 export function RiskChip({ flag }: { flag: RiskFlagItem }): ReactElement {
@@ -47,8 +48,12 @@ export function RiskChip({ flag }: { flag: RiskFlagItem }): ReactElement {
       title={`${type} — ${severity}`}
       className={`inline-flex max-w-[11rem] items-center gap-1 rounded-sm border px-1.5 py-0.5 text-2xs font-medium ${TONE[flag.severity]}`}
     >
-      <span aria-hidden="true" className={GLYPH_TONE[flag.severity]}>
-        {GLYPH[flag.severity]}
+      <span className={`flex ${GLYPH_TONE[flag.severity]}`}>
+        <Icon
+          name="flag"
+          size={12}
+          className={FILLED[flag.severity] ? 'fill-current' : undefined}
+        />
       </span>
       <span className="truncate">{type}</span>
       <span className="sr-only">{severity}</span>
@@ -81,8 +86,8 @@ export function RiskChips({
         data-severity={worst}
         className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-sm border px-1.5 text-2xs font-medium ${TONE[worst]}`}
       >
-        <span aria-hidden="true" className={GLYPH_TONE[worst]}>
-          {GLYPH[worst]}
+        <span className={`flex ${GLYPH_TONE[worst]}`}>
+          <Icon name="flag" size={12} className={FILLED[worst] ? 'fill-current' : undefined} />
         </span>
         <span aria-hidden="true">{flags.length}</span>
         <span className="sr-only">{label}</span>

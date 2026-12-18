@@ -79,6 +79,7 @@ import {
   writeReportFilter,
   type ReportFilterState,
 } from './report-filters.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 interface Period {
   range: { from: string; to: string };
@@ -820,7 +821,7 @@ function ReportsPageBody({
                     className="flex items-center justify-between gap-2 rounded-md px-2 py-1 text-2xs font-semibold uppercase tracking-wide text-content-tertiary transition-colors hover:bg-inset hover:text-content-secondary"
                   >
                     <span>{t(CATEGORY_LABEL_KEYS[category.id])}</span>
-                    <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+                    <Icon name={open ? 'expand' : 'next'} />
                   </button>
                   {open && (
                     <div
@@ -2925,9 +2926,7 @@ function SavedViewsControl({
                     }}
                     className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-content-secondary transition-colors hover:bg-surface-2"
                   >
-                    <span aria-hidden="true" className="text-content-tertiary">
-                      ★
-                    </span>
+                    <Icon name="star" className="text-content-tertiary" />
                     <span className="flex-1 truncate">{view.name}</span>
                   </button>
                   <button
@@ -2936,7 +2935,7 @@ function SavedViewsControl({
                     aria-label={t('reports.savedViews.remove', { name: view.name })}
                     className="shrink-0 rounded-md px-1.5 py-1 text-2xs text-content-tertiary opacity-0 transition-opacity hover:text-danger focus:opacity-100 group-hover:opacity-100"
                   >
-                    ✕
+                    <Icon name="close" size={14} />
                   </button>
                 </li>
               ))}
@@ -3072,7 +3071,7 @@ function RangeControls({
               className="rounded-md border border-border bg-inset px-2 py-1 text-content"
             />
           </label>
-          <span aria-hidden="true">→</span>
+          <Icon name="forward" />
           <label className="flex items-center gap-1">
             <span className="sr-only">{t('reports.range.endDate')}</span>
             <input

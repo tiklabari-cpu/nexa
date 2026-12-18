@@ -44,7 +44,7 @@ describe('channel views', () => {
     ];
     expect(showChannelPromo(channels)).toBe(false);
     expect(connectedChannelViews(channels)).toEqual([
-      { type: 'whatsapp', label: 'WhatsApp', icon: '📱' },
+      { type: 'whatsapp', label: 'WhatsApp', icon: 'whatsapp' },
     ]);
   });
 
@@ -75,7 +75,7 @@ describe('channel views', () => {
     // KK: bağlı instagram → satır görünür; yalnız instagram bağlıyken promo GÖSTERİLMEZ.
     const channels: ConnectedChannelLike[] = [{ type: 'instagram', connected: true }];
     expect(connectedChannelViews(channels)).toEqual([
-      { type: 'instagram', label: 'Instagram', icon: '📷' },
+      { type: 'instagram', label: 'Instagram', icon: 'instagram' },
     ]);
     expect(showChannelPromo(channels)).toBe(false);
   });
@@ -90,7 +90,7 @@ describe('channel views', () => {
     // KK: bağlı telegram → satır görünür; yalnız telegram bağlıyken promo GÖSTERİLMEZ.
     const channels: ConnectedChannelLike[] = [{ type: 'telegram', connected: true }];
     expect(connectedChannelViews(channels)).toEqual([
-      { type: 'telegram', label: 'Telegram', icon: '✈️' },
+      { type: 'telegram', label: 'Telegram', icon: 'telegram' },
     ]);
     expect(showChannelPromo(channels)).toBe(false);
   });

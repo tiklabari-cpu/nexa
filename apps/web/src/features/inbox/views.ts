@@ -24,6 +24,7 @@
 import { useState } from 'react';
 import { ADAPTER_CHANNEL_TYPES, type AdapterChannelType } from '@siyahtus/types';
 import type { InboxView, TrafficTab } from './types.js';
+import type { IconName } from '../../components/ui/Icon.js';
 
 /**
  * The messaging channels an inbox view can represent — the adapter channels
@@ -42,7 +43,7 @@ export type ChannelViewType = AdapterChannelType;
 export interface ChannelView {
   type: ChannelViewType;
   label: string;
-  icon: string;
+  icon: IconName;
 }
 
 /**
@@ -50,12 +51,12 @@ export interface ChannelView {
  * same channel reads the same in both places. The key order is the fixed rail
  * order the views render in.
  */
-const CHANNEL_VIEW_META: Record<ChannelViewType, { label: string; icon: string }> = {
-  messenger: { label: 'Messenger', icon: '📨' },
-  whatsapp: { label: 'WhatsApp', icon: '📱' },
-  twilio: { label: 'SMS', icon: '💬' },
-  instagram: { label: 'Instagram', icon: '📷' },
-  telegram: { label: 'Telegram', icon: '✈️' },
+const CHANNEL_VIEW_META: Record<ChannelViewType, { label: string; icon: IconName }> = {
+  messenger: { label: 'Messenger', icon: 'messenger' },
+  whatsapp: { label: 'WhatsApp', icon: 'whatsapp' },
+  twilio: { label: 'SMS', icon: 'sms' },
+  instagram: { label: 'Instagram', icon: 'instagram' },
+  telegram: { label: 'Telegram', icon: 'telegram' },
 };
 
 /** The `/channels` row shape, narrowed to what the Views group reads. */

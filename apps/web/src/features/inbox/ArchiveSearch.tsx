@@ -36,6 +36,7 @@ import {
   type ArchiveSearchRefusal,
   type ArchiveSearchRequest,
 } from './archive-search.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** How close to the bottom of the loaded rows asks for the next page (see InboxPage). */
 const END_OF_LIST_PX = 240;
@@ -141,7 +142,7 @@ export function ArchiveSearchBar({
             className="min-w-0 flex-1 rounded-md border border-border bg-inset px-1.5 py-0.5 text-content"
           />
         </label>
-        <span aria-hidden="true">→</span>
+        <Icon name="forward" />
         <label className="flex min-w-0 flex-1 items-center gap-1">
           <span className="sr-only">{t('inbox.archiveSearch.toLabel')}</span>
           <input

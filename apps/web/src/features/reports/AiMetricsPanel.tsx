@@ -59,6 +59,7 @@ import {
   type AiQualityRatesWire,
   type AiQualityWire,
 } from './ai-metrics.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** The comparison the panel opens on: AI versions side by side (v12 beside v13). */
 const DEFAULT_DIMENSION: AiMetricsBreakdownDimension = 'version';
@@ -132,7 +133,7 @@ export function AiMetricsPanel({
                 className="flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs"
               >
                 <span>{chip.label}</span>
-                <span aria-hidden="true">×</span>
+                <Icon name="close" />
               </button>
             ))}
             <button

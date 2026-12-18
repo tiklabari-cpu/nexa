@@ -40,6 +40,7 @@ import { ArchiveList } from './ArchiveList.js';
 import { useArchiveLookupSection } from './ArchiveLookup.js';
 import type { LookupTarget } from './archive-lookup.js';
 import { useArchiveDetail, useArchiveList, useTeamNames } from './useArchive.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** Scopes under which "Reopen" is not refused outright (`routes/chats.ts` resume). */
 const REOPEN_SCOPES = ['chats--all:rw', 'chats--access:rw'] as const;
@@ -240,7 +241,7 @@ function DetailBar({
         onClick={onBack}
         className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-content-secondary hover:bg-surface-2 hover:text-content"
       >
-        <span aria-hidden="true">‹</span>
+        <Icon name="previous" />
         {t('archive.back')}
       </button>
       <div role="tablist" aria-label={t('archive.panes.ariaLabel')} className="ml-auto flex gap-1">

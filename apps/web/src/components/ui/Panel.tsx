@@ -12,6 +12,7 @@
 import type { ReactElement, ReactNode } from 'react';
 import { useTranslate } from '../../lib/i18n.js';
 import { cn } from './cn.js';
+import { Icon } from './Icon.js';
 
 interface PanelProps {
   /** Accessible name for the region. */
@@ -55,7 +56,7 @@ export function Panel({
                 // A finger's 44 px below the desktop layout (GV-04 · tm 385).
                 className="rounded-md p-1 text-content-tertiary hover:bg-surface-2 hover:text-content max-lg:flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center"
               >
-                <span aria-hidden="true">⇥</span>
+                <Icon name="panelClose" />
               </button>
             )}
           </div>

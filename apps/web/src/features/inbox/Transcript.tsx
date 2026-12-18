@@ -35,6 +35,7 @@ import { AttachmentView } from './Attachment.js';
 import { RichCardView } from '../campaigns/RichCardView.js';
 import { renderRichText } from './richText.js';
 import { getLocale, useTranslate } from '../../lib/i18n.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /**
  * How close to the top the reader has to get before the previous page is
@@ -718,7 +719,7 @@ function Bubble({
             {suggestionSubject && (
               <Dropdown
                 label={t('inbox.suggest.menuLabel')}
-                trigger={<span aria-hidden="true">⋯</span>}
+                trigger={<Icon name="more" />}
                 triggerClassName="rounded-sm px-1 font-medium text-content-secondary transition-colors hover:bg-surface-2 hover:text-content"
                 panelClassName="bottom-full right-0 mb-1 min-w-44 p-1"
               >

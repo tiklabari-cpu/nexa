@@ -31,6 +31,7 @@ import {
   useCopilotSummary,
   type EnhanceMode,
 } from './useCopilot.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /**
  * How long a draft the panel takes: the contract's cap, and the public pilot's
@@ -93,7 +94,7 @@ export function CopilotPanel({
       label={t('inbox.copilot.panelLabel')}
       title={
         <span className="flex items-center gap-1.5">
-          <span aria-hidden="true">✧</span> {t('inbox.copilot.title')}
+          <Icon name="ai" className="text-content-brand" /> {t('inbox.copilot.title')}
         </span>
       }
       className="w-details shrink-0 overflow-y-auto border-l border-border"

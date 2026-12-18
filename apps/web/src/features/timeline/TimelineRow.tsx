@@ -19,6 +19,7 @@ import {
   slaNumbers,
   utcTooltip,
 } from './timeline.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** How long "Copied" stays up. */
 const FEEDBACK_MS = 1_500;
@@ -149,7 +150,7 @@ function TimelineRowView({
         title={copied ? t('timeline.row.copied') : t('timeline.row.copy')}
         className="inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded px-1 text-content-tertiary hover:bg-surface-2 hover:text-content"
       >
-        <span aria-hidden="true">{copied ? '✓' : '⧉'}</span>
+        <Icon name={copied ? 'check' : 'copy'} size={14} />
       </button>
     </li>
   );

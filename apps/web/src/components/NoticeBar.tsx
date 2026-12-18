@@ -16,11 +16,12 @@ import { useLocale, useTranslate } from '../lib/i18n.js';
 import { useNotice } from '../lib/notice.js';
 import { BASE_TITLE } from '../lib/document-title.js';
 import { cn } from './ui/cn.js';
+import { Icon, type IconName } from './ui/Icon.js';
 
-const LEVEL_STYLE: Record<AnnouncementLevel, { className: string; glyph: string }> = {
-  info: { className: 'border-info/30 bg-info/10', glyph: 'ℹ' },
-  warning: { className: 'border-warning/30 bg-warning/10', glyph: '⚠' },
-  critical: { className: 'border-danger/30 bg-danger/10', glyph: '⚠' },
+const LEVEL_STYLE: Record<AnnouncementLevel, { className: string; glyph: IconName }> = {
+  info: { className: 'border-info/30 bg-info/10', glyph: 'info' },
+  warning: { className: 'border-warning/30 bg-warning/10', glyph: 'warning' },
+  critical: { className: 'border-danger/30 bg-danger/10', glyph: 'danger' },
 };
 
 const STRIP =
@@ -42,7 +43,7 @@ export function NoticeBar(): ReactElement | null {
           data-testid="maintenance-band"
           className={cn(STRIP, LEVEL_STYLE.warning.className)}
         >
-          <span aria-hidden="true">{LEVEL_STYLE.warning.glyph}</span>
+          <Icon name={LEVEL_STYLE.warning.glyph} size={14} />
           <span>{maintenance.message?.[locale] ?? t('shell.maintenance.readOnly')}</span>
         </div>
       )}
@@ -53,7 +54,7 @@ export function NoticeBar(): ReactElement | null {
           data-level={announcement.level}
           className={cn(STRIP, LEVEL_STYLE[announcement.level].className)}
         >
-          <span aria-hidden="true">{LEVEL_STYLE[announcement.level].glyph}</span>
+          <Icon name={LEVEL_STYLE[announcement.level].glyph} size={14} />
           <span>{announcement[locale]}</span>
         </div>
       )}

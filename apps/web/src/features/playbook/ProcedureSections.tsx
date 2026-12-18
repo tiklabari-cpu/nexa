@@ -73,6 +73,7 @@ import {
   type SimpleCond,
 } from './procedure-authoring.js';
 import type { AiConversationState } from './types.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 export type DraftUpdate = (update: (draft: ProcedureDraft) => ProcedureDraft) => void;
 
@@ -836,7 +837,7 @@ function StepsSection({
                       <span className="block text-sm">{describeProcStep(entry.step, t)}</span>
                       <span className="text-2xs text-content-tertiary">
                         {t(STEP_TYPE_KEYS[entry.step.type])} · {entry.step.id || '?'}{' '}
-                        <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                        <Icon name={open ? 'collapse' : 'expand'} size={12} className="inline" />
                       </span>
                     </button>
                     {/* In the collapsed row on purpose: a step that blocks the save
@@ -876,7 +877,7 @@ function StepsSection({
                         onClick={() => setSteps((current) => removeProcStep(current, index))}
                         className={`${smallButton} hover:text-danger`}
                       >
-                        ✕
+                        <Icon name="close" size={14} />
                       </button>
                     </div>
                   )}

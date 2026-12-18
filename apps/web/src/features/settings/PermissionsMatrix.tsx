@@ -32,6 +32,7 @@ import { Card, ErrorNotice, Section } from '../../components/Page.js';
 import { SettingsForm } from '../../components/settings/SettingsForm.js';
 import { useApiClient, useAuth } from '../../lib/auth-store.js';
 import { useTranslate, type TFunction } from '../../lib/i18n.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 type MatrixRole = 'owner' | 'admin' | 'team_lead' | 'agent';
 type CapabilityValue = 'off' | 'on' | 'none' | 'own' | 'team' | 'all';
@@ -414,7 +415,7 @@ function MatrixCell({
           onClick={() => onChange?.(defaultValue)}
           className="rounded px-1 text-xs text-brand-600 hover:bg-surface-2"
         >
-          ↺
+          <Icon name="reset" size={14} />
         </button>
       )}
     </span>

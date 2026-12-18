@@ -40,6 +40,7 @@ import { CustomFields } from '../custom-fields/CustomFields.js';
 import { TicketComposer } from './TicketComposer.js';
 import { TicketThread } from './TicketThread.js';
 import type { Ticket, TicketDetail, TicketStatus } from './types.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 const STATUSES: TicketStatus[] = ['open', 'pending', 'solved', 'closed', 'spam'];
 
@@ -422,7 +423,7 @@ function BackToTickets({ onBack }: { onBack: () => void }): ReactElement {
       onClick={onBack}
       className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs font-medium text-content-secondary hover:bg-surface-2"
     >
-      <span aria-hidden="true">←</span>
+      <Icon name="back" />
       {t('inbox.ticket.backToTickets')}
     </button>
   );

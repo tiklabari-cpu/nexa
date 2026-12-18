@@ -42,6 +42,7 @@ import { useConnectedChannels, type ConnectedChannel } from '../inbox/useInbox.j
 import { canReadChannels } from '../inbox/views.js';
 import { WhatsAppLiveConnect } from '../whatsapp/WhatsAppLiveConnect.js';
 import { MetaLiveConnect } from '../meta/MetaLiveConnect.js';
+import { Icon, type IconName } from '../../components/ui/Icon.js';
 
 /** Origin serving the widget and its hosted Chat page. */
 const WIDGET_URL =
@@ -65,7 +66,7 @@ export type ChannelStatus = 'connected' | 'ready' | 'not_connected';
 export interface Channel {
   id: string;
   name: string;
-  icon: string;
+  icon: IconName;
   description: string;
   status: ChannelStatus;
   cta: string;
@@ -169,7 +170,7 @@ export function channelsFor(
     {
       id: 'website',
       name: 'Website widget',
-      icon: '🌐',
+      icon: 'web',
       description: 'The chat bubble on your own site.',
       status: websiteStatus,
       cta: websiteStatus === 'not_connected' ? 'Connect' : 'Manage',
@@ -178,7 +179,7 @@ export function channelsFor(
     {
       id: 'chat-page',
       name: 'Chat page',
-      icon: '💬',
+      icon: 'chat',
       description: 'A hosted link customers chat from — no install needed.',
       status: 'ready',
       cta: 'Get link',
@@ -186,7 +187,7 @@ export function channelsFor(
     {
       id: 'email',
       name: 'Email',
-      icon: '✉️',
+      icon: 'email',
       description: 'Forward your support inbox here and each email becomes a ticket.',
       status: 'ready',
       cta: 'Get address',
@@ -224,7 +225,7 @@ function messengerChannel(connectedChannels: ConnectedChannel[]): Channel {
   return {
     id: 'messenger',
     name: 'Facebook Messenger',
-    icon: '📨',
+    icon: 'messenger',
     description: 'Answer Messenger conversations.',
     status: isConnected ? 'connected' : 'not_connected',
     cta: isConnected ? 'Disconnect' : 'Connect with Facebook (mock)',
@@ -249,7 +250,7 @@ function whatsappChannel(connectedChannels: ConnectedChannel[]): Channel {
   return {
     id: 'whatsapp',
     name: 'WhatsApp',
-    icon: '📱',
+    icon: 'whatsapp',
     description: 'Answer WhatsApp messages.',
     status: isConnected ? 'connected' : 'not_connected',
     cta: isConnected ? 'Disconnect' : 'Connect',
@@ -272,7 +273,7 @@ function smsChannel(connectedChannels: ConnectedChannel[]): Channel {
   return {
     id: 'sms',
     name: 'SMS',
-    icon: '💬',
+    icon: 'sms',
     description: 'Reply to text messages over Twilio.',
     status: isConnected ? 'connected' : 'not_connected',
     cta: isConnected ? 'Disconnect' : 'Connect',
@@ -292,7 +293,7 @@ function instagramChannel(connectedChannels: ConnectedChannel[]): Channel {
   return {
     id: 'instagram',
     name: 'Instagram',
-    icon: '📷',
+    icon: 'instagram',
     description: 'Answer Instagram direct messages.',
     status: isConnected ? 'connected' : 'not_connected',
     cta: isConnected ? 'Disconnect' : 'Connect',
@@ -313,7 +314,7 @@ function telegramChannel(connectedChannels: ConnectedChannel[]): Channel {
   return {
     id: 'telegram',
     name: 'Telegram',
-    icon: '✈️',
+    icon: 'telegram',
     description: 'Answer Telegram chats.',
     status: isConnected ? 'connected' : 'not_connected',
     cta: isConnected ? 'Disconnect' : 'Connect',
@@ -729,8 +730,11 @@ function ChannelCardView({
     <Card>
       <div data-testid={`channel-${channel.id}`} className="flex h-full flex-col gap-2 p-4">
         <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="text-xl">
-            {channel.icon}
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500/10 text-content-brand"
+          >
+            <Icon name={channel.icon} size={18} />
           </span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">
             {copy ? t(copy.nameKey) : channel.name}

@@ -45,16 +45,16 @@ describe('WaitingTimer', () => {
       <WaitingTimer since={since(60)} queued={false} thresholds={DEFAULTS} />,
     );
     expect(timer().dataset['level']).toBe('normal');
-    expect(timer().textContent).not.toContain('⚠');
+    expect(timer().querySelector('svg[data-icon]')).toBeNull();
 
     rerender(<WaitingTimer since={since(150)} queued={false} thresholds={DEFAULTS} />);
     expect(timer().dataset['level']).toBe('warn');
-    expect(timer().textContent).toContain('⚠');
+    expect(timer().querySelector('svg[data-icon]')?.getAttribute('data-icon')).toBe('warning');
     expect(timer().textContent).toContain('Waiting longer than usual');
 
     rerender(<WaitingTimer since={since(360)} queued={false} thresholds={DEFAULTS} />);
     expect(timer().dataset['level']).toBe('alert');
-    expect(timer().textContent).toContain('⛔');
+    expect(timer().querySelector('svg[data-icon]')?.getAttribute('data-icon')).toBe('blocked');
     expect(timer().textContent).toContain('6 min+');
     expect(timer().textContent).toContain('Waiting far too long');
   });

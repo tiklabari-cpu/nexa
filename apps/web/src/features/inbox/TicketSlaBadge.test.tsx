@@ -66,7 +66,9 @@ describe('TicketSlaBadge', () => {
       vi.advanceTimersByTime(4 * NOW_TICK_MS);
     });
     expect(screen.getByText('29 min left')).toBeInTheDocument();
-    expect(screen.getByText('⚠')).toBeInTheDocument();
+    expect(
+      screen.getByText('29 min left').querySelector('svg[data-icon]')?.getAttribute('data-icon'),
+    ).toBe('warning');
 
     act(() => {
       // 119.5 more minutes: 89.5 past the due moment, read as 90.

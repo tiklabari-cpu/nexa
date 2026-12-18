@@ -12,6 +12,7 @@ import type { ReactElement } from 'react';
 import { slaMinutesLeft, type TicketSla } from '@siyahtus/types';
 import { useTranslate } from '../../lib/i18n.js';
 import { useNow } from '../../lib/use-now.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** Under this many minutes left the badge turns to a warning. */
 export const SLA_WARN_MINUTES = 30;
@@ -55,7 +56,7 @@ export function TicketSlaBadge({ sla }: { sla: TicketSla | undefined }): ReactEl
   if (state.kind === 'answered_late') {
     return (
       <span className="inline-flex items-center gap-1 text-danger">
-        <span aria-hidden="true">⛔</span>
+        <Icon name="blocked" size={14} />
         {t('inbox.ticketSla.answeredLate')}
       </span>
     );
@@ -66,7 +67,7 @@ export function TicketSlaBadge({ sla }: { sla: TicketSla | undefined }): ReactEl
   if (state.kind === 'overdue') {
     return (
       <span className="inline-flex items-center gap-1 text-danger">
-        <span aria-hidden="true">⛔</span>
+        <Icon name="blocked" size={14} />
         {t('inbox.ticketSla.overdue', { duration })}
       </span>
     );
@@ -77,7 +78,7 @@ export function TicketSlaBadge({ sla }: { sla: TicketSla | undefined }): ReactEl
         state.warn ? 'text-warning' : 'text-content-secondary'
       }`}
     >
-      <span aria-hidden="true">{state.warn ? '⚠' : '⏱'}</span>
+      <Icon name={state.warn ? 'warning' : 'timer'} size={14} />
       {t('inbox.ticketSla.left', { duration })}
     </span>
   );

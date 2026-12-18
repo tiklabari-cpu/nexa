@@ -14,6 +14,7 @@ import type { ReactElement } from 'react';
 import { VirtualList } from '../../components/VirtualList.js';
 import { useTranslate } from '../../lib/i18n.js';
 import type { CannedResponse } from './useCannedResponses.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** One row: `py-2` around a `text-sm` line. */
 export const CANNED_PICKER_ROW_HEIGHT = 36;
@@ -103,7 +104,7 @@ export function CannedPicker({
             }}
             className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs text-content-secondary hover:bg-surface hover:text-content"
           >
-            <span aria-hidden="true">⚙</span>
+            <Icon name="settings" />
             {eventSuggestions.enabled
               ? t('inbox.composer.picker.eventsOff')
               : t('inbox.composer.picker.eventsOn')}

@@ -52,6 +52,7 @@ import {
 import { useShortcut } from '../lib/shortcuts.js';
 import { useSuggestionBadge } from '../features/playbook/useSuggestionBadge.js';
 import { Dropdown } from './ui/index.js';
+import { Icon } from './ui/Icon.js';
 
 /** Matches the toggle's `aria-controls` to the rail it expands/collapses. */
 const NAV_ID = 'app-shell-nav';
@@ -207,7 +208,7 @@ function SandboxBadge(): ReactElement | null {
       data-testid="sandbox-badge"
       className="flex items-center justify-center gap-2 border-b border-border bg-warning/10 px-4 py-1.5 text-xs text-content"
     >
-      <span aria-hidden="true">◐</span>
+      <Icon name="sandbox" />
       <span>{t('shell.sandbox.notice')}</span>
     </div>
   );
@@ -258,7 +259,7 @@ function BillingTrialBanner(): ReactElement | null {
 
   return (
     <TrialBar kind={readOnly ? 'ended' : 'remaining'}>
-      <span aria-hidden="true">◈</span>
+      <Icon name="trial" />
       <span>{readOnly ? t('shell.trial.ended') : t('shell.trial.remaining', { count: days })}</span>
       <NavLink
         to="/app/billing"
@@ -313,7 +314,7 @@ function TrialBar({ kind, children }: { kind: string; children: ReactNode }): Re
         }}
         className="absolute right-2 top-1/2 inline-flex min-h-6 min-w-6 -translate-y-1/2 items-center justify-center rounded text-base leading-none text-content-secondary hover:text-content"
       >
-        <span aria-hidden="true">×</span>
+        <Icon name="close" />
       </button>
     </div>
   );
@@ -356,7 +357,7 @@ function PilotTrialBanner(): ReactElement | null {
 
   return (
     <TrialBar kind={readOnly ? 'ended' : 'remaining'}>
-      <span aria-hidden="true">◈</span>
+      <Icon name="trial" />
       <span>
         {email && at >= 0 ? (
           <>
@@ -591,7 +592,7 @@ function NavPinToggle({
       onClick={onToggle}
       className="mb-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-white/70 hover:bg-white/5 hover:text-white"
     >
-      <span aria-hidden="true">☰</span>
+      <Icon name="menu" size={18} />
     </button>
   );
 }
@@ -631,7 +632,7 @@ function RailButton({ item, pinned }: { item: NavDestination; pinned: boolean })
               className={`absolute h-5 w-0.5 rounded-full bg-brand-500 ${pinned ? '-left-2' : '-left-3'}`}
             />
           )}
-          <span aria-hidden="true">{item.icon}</span>
+          <Icon name={item.icon} size={18} />
           {pinned && <span className="flex-1 truncate text-sm">{label}</span>}
           {item.badge && (
             <span
@@ -727,7 +728,7 @@ function QuickCreateMenu({
       triggerTitle={label}
       trigger={
         <>
-          <span aria-hidden="true">⊕</span>
+          <Icon name="add" size={18} />
           {pinned && <span className="truncate text-sm">{label}</span>}
         </>
       }
@@ -822,7 +823,7 @@ function LeadsPill({ pinned }: { pinned: boolean }): ReactElement | null {
         pinned ? 'px-3' : 'w-9 justify-center'
       }`}
     >
-      <span aria-hidden="true">◔</span>
+      <Icon name="leads" size={18} />
       {pinned ? (
         <span className="truncate text-sm">{label}</span>
       ) : (
@@ -918,7 +919,7 @@ function BrandSwitcher(): ReactElement | null {
                 className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-surface-2"
               >
                 {brand.name}
-                {brand.id === current.id && <span aria-hidden="true">✓</span>}
+                {brand.id === current.id && <Icon name="check" className="text-content-brand" />}
               </button>
             </li>
           ))}

@@ -81,6 +81,7 @@ import {
   groupLabelKey,
   isPilotHiddenSection,
 } from './settings-sections.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 export { NotificationSettings } from './NotificationSettings.js';
 export { Integrations } from './Integrations.js';
@@ -234,7 +235,7 @@ export function SettingsLayout({ children }: { children: ReactNode }): ReactElem
               }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-medium text-content-secondary hover:text-content"
             >
-              <span aria-hidden="true">‹</span>
+              <Icon name="previous" />
               {t('settings.nav.back')}
             </Link>
           </div>

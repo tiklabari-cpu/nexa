@@ -25,6 +25,7 @@ import { ApiClientError, errorMessageKey, type ApiClient } from '../../lib/api-c
 import { useApiClient, useBrand } from '../../lib/auth-store.js';
 import { FieldError, compose, domain as domainRule, required, useForm } from '../../lib/form.js';
 import { useTranslate } from '../../lib/i18n.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 interface Website {
   id: string;
@@ -297,11 +298,12 @@ function PlatformIcon({ setup }: { setup: Website['setup'] }): ReactElement {
       : t('settings.websiteWidgets.manualInstall');
   return (
     <span
+      role="img"
       aria-label={label}
       title={label}
       className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-inset font-mono text-2xs text-content-secondary"
     >
-      {setup === 'platform' ? '◧' : '</>'}
+      <Icon name={setup === 'platform' ? 'panel' : 'code'} size={14} />
     </span>
   );
 }

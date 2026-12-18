@@ -15,6 +15,7 @@
 import { translate, type Locale } from '../../lib/i18n.js';
 import { TEMPLATE_TEXT_TR, type StepText, type TemplateText } from './templates-tr.js';
 import type { SkillStep } from './types.js';
+import type { IconName } from '../../components/ui/Icon.js';
 
 /** The template "types" an admin chooses between in the gallery. */
 export type TemplateCategory = 'prebuilt' | 'ai' | 'trending';
@@ -22,8 +23,8 @@ export type TemplateCategory = 'prebuilt' | 'ai' | 'trending';
 export interface TemplateCategoryMeta {
   id: TemplateCategory;
   label: string;
-  /** A one-glyph marker, matching the ✦/⚡ shorthand used on the skill list. */
-  icon: string;
+  /** The category's icon. */
+  icon: IconName;
   description: string;
 }
 
@@ -31,19 +32,19 @@ export const TEMPLATE_CATEGORIES: TemplateCategoryMeta[] = [
   {
     id: 'prebuilt',
     label: 'Prebuilt',
-    icon: '◆',
+    icon: 'playbook',
     description: 'Ready-made answers for the questions every helpdesk gets.',
   },
   {
     id: 'ai',
     label: 'AI',
-    icon: '✦',
+    icon: 'ai',
     description: 'Detect the topic and reply in the assistant’s own words.',
   },
   {
     id: 'trending',
     label: 'Trending',
-    icon: '↗',
+    icon: 'trending',
     description: 'What teams are wiring up this month.',
   },
 ];

@@ -94,6 +94,7 @@ import {
 } from './step-authoring.js';
 import { useSkillActiveToggle } from './useSkillActiveToggle.js';
 import { History } from './History.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /**
  * Step wording, translated (NFR-I18N2).
@@ -528,7 +529,7 @@ export function SkillEditor({
                 className="rounded-md border border-border px-2 py-1 text-2xs text-content-secondary transition-colors hover:bg-surface-2"
               >
                 {t('playbook.skills.runsCount', { count: skill.runs_count })}{' '}
-                <span aria-hidden="true">{runLogOpen ? '▴' : '▾'}</span>
+                <Icon name={runLogOpen ? 'collapse' : 'expand'} size={12} />
               </button>
             )}
 
@@ -541,7 +542,7 @@ export function SkillEditor({
                 className="rounded-md border border-border px-2 py-1 text-2xs text-content-secondary transition-colors hover:bg-surface-2"
               >
                 {t('playbook.editor.history')}{' '}
-                <span aria-hidden="true">{historyOpen ? '▴' : '▾'}</span>
+                <Icon name={historyOpen ? 'collapse' : 'expand'} size={12} />
               </button>
             )}
 
@@ -847,7 +848,7 @@ export function SkillEditor({
                           </span>
                           <span className="text-2xs text-content-tertiary">
                             {t(STEP_TYPE_LABEL_KEYS[entry.step.type])}{' '}
-                            <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+                            <Icon name={open ? 'collapse' : 'expand'} size={12} />
                           </span>
                         </button>
 
@@ -889,7 +890,7 @@ export function SkillEditor({
                             onClick={() => deleteStep(index)}
                             className="rounded border border-border px-1.5 py-0.5 text-2xs text-content-secondary transition-colors hover:bg-surface-2 hover:text-danger"
                           >
-                            ✕
+                            <Icon name="close" size={14} />
                           </button>
                         </div>
                       )}
@@ -1622,9 +1623,11 @@ function PreviewResult({
         <ol className="mt-1 flex flex-col gap-0.5">
           {result.log.map((entry, index) => (
             <li key={index} className="flex items-start gap-2 text-2xs">
-              <span aria-hidden="true" className={entry.ok ? 'text-success' : 'text-warning'}>
-                {entry.ok ? '●' : '○'}
-              </span>
+              <Icon
+                name={entry.ok ? 'success' : 'warning'}
+                size={12}
+                className={entry.ok ? 'mt-px text-success' : 'mt-px text-warning'}
+              />
               <span className="text-content-tertiary">
                 <code>{entry.step}</code> — {entry.detail}
               </span>

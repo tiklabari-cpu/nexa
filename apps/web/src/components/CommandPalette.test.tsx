@@ -324,7 +324,10 @@ describe('command palette', () => {
       .getAllByRole('option')
       .filter((row) => /TJ1H8CFKRV|K3M9/.test(row.textContent ?? ''));
     expect(rows).toHaveLength(3);
-    expect(rows[2]).toHaveTextContent(/^▤Ada OyuncuThread IDTJ1H8CFKRV · /);
+    expect(rows[2]).toHaveTextContent(/^Ada OyuncuThread IDTJ1H8CFKRV · /);
+    expect(rows[2]?.querySelector('svg[data-icon]')?.getAttribute('data-icon')).toBe(
+      'conversation',
+    );
 
     await user.click(message);
     expect(screen.getByTestId('location')).toHaveTextContent(

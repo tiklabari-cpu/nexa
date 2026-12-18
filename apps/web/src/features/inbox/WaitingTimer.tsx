@@ -18,8 +18,14 @@ import {
 } from '@siyahtus/types';
 import { useTranslate } from '../../lib/i18n.js';
 import { useNow } from '../../lib/use-now.js';
+import { Icon } from '../../components/ui/Icon.js';
+import type { IconName } from '../../components/ui/Icon.js';
 
-const LEVEL_ICON: Record<WaitingLevel, string | null> = { normal: null, warn: '⚠', alert: '⛔' };
+const LEVEL_ICON: Record<WaitingLevel, IconName | null> = {
+  normal: null,
+  warn: 'warning',
+  alert: 'blocked',
+};
 const LEVEL_NOTE: Record<WaitingLevel, string | null> = {
   normal: null,
   warn: 'inbox.list.item.waiting.warn',
@@ -81,7 +87,7 @@ export function WaitingTimer({
       data-level={level}
       className={`tabular inline-flex shrink-0 items-center gap-1 rounded-sm bg-inset px-1.5 py-0.5 text-2xs ${LEVEL_TEXT[level]}`}
     >
-      {icon && <span aria-hidden="true">{icon}</span>}
+      {icon && <Icon name={icon} size={12} />}
       <span aria-hidden="true">{label}</span>
       <span className="sr-only">
         {t(queued ? 'inbox.list.item.waiting.queuedAria' : 'inbox.list.item.waiting.aria', {

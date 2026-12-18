@@ -20,6 +20,7 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { Dropdown } from './Dropdown.js';
 import { FieldError } from '../../lib/form.js';
+import { Icon } from './Icon.js';
 
 const TEXT_COMMIT_DELAY_MS = 250;
 
@@ -251,7 +252,7 @@ export function ConditionFilters<Field extends string>({
                   aria-label={labels.removeField(def.label)}
                   className="shrink-0 rounded-md px-1.5 py-1 text-2xs text-content-tertiary hover:text-danger"
                 >
-                  ✕
+                  <Icon name="close" size={14} />
                 </button>
               </li>
             );

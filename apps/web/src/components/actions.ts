@@ -20,6 +20,7 @@
  * about failures, which keeps it a launcher rather than a progress dialog.
  */
 import type { CurrentAgent } from '../lib/auth-store.js';
+import type { IconName } from './ui/Icon.js';
 
 /**
  * What an action needs to compute its label and to run — supplied by whatever
@@ -124,6 +125,6 @@ export interface PaletteResult {
   subHighlights?: ReadonlyArray<{ start: number; end: number }>;
   /** Which number a record matched on — the identifier glossary's own label. */
   badge?: string;
-  icon: string;
+  icon: IconName;
   run: () => void;
 }

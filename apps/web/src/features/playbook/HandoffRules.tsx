@@ -56,6 +56,7 @@ import {
   type TeamOption,
 } from './ProcedureSections.js';
 import type { AiAgent } from './types.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 /** A skill a `procedure` rule can name. */
 export interface HandoffSkillOption {
@@ -238,7 +239,7 @@ export function HandoffRules({
                   data-testid={`handoff-locked-${rule.id}`}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-content-tertiary"
                 >
-                  <span aria-hidden="true">🔒</span>
+                  <Icon name="lock" size={14} />
                   <span className="font-medium text-content-secondary">
                     {rule.id} · {rule.title[locale]}
                   </span>

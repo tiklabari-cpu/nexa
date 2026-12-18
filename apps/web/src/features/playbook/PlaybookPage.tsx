@@ -114,16 +114,17 @@ import {
   type KnowledgeTab,
   type KnowledgeType,
 } from './knowledge-tabs.js';
+import { Icon, type IconName } from '../../components/ui/Icon.js';
 
 /**
  * The tabs split the list the way an admin reasons about it: what the AI runs
  * (✦), what a workspace automation runs (⚡), and what is not on yet (Drafts).
  * The glyphs are decorative — the visible word is what a screen reader reads.
  */
-const SKILL_TABS: { id: SkillTab; labelKey: string; glyph?: string }[] = [
+const SKILL_TABS: { id: SkillTab; labelKey: string; glyph?: IconName }[] = [
   { id: 'all', labelKey: 'playbook.skillTabs.all' },
-  { id: 'ai', labelKey: 'playbook.skillTabs.ai', glyph: '✦' },
-  { id: 'workspace', labelKey: 'playbook.skillTabs.workspace', glyph: '⚡' },
+  { id: 'ai', labelKey: 'playbook.skillTabs.ai', glyph: 'ai' },
+  { id: 'workspace', labelKey: 'playbook.skillTabs.workspace', glyph: 'automation' },
   { id: 'drafts', labelKey: 'playbook.skillTabs.drafts' },
 ];
 
@@ -751,9 +752,7 @@ function PlaybookPageBody({
                               }`}
                             >
                               {skillTab.glyph && (
-                                <span aria-hidden="true" className="text-content-brand">
-                                  {skillTab.glyph}
-                                </span>
+                                <Icon name={skillTab.glyph} className="text-content-brand" />
                               )}
                               <span>{t(skillTab.labelKey)}</span>
                               <span className="text-2xs text-content-tertiary">

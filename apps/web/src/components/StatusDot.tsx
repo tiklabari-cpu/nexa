@@ -1,14 +1,55 @@
 import type { ReactElement } from 'react';
+import { Icon } from './ui/Icon.js';
 
 export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 
-const GLYPH: Record<StatusTone, string> = {
-  success: '●',
-  warning: '◐',
-  danger: '○',
-  info: 'ⓘ',
-  neutral: '·',
+export type StatusShapeKind = 'filled' | 'half' | 'ring' | 'info' | 'dot';
+
+const SHAPE: Record<StatusTone, StatusShapeKind> = {
+  success: 'filled',
+  warning: 'half',
+  danger: 'ring',
+  info: 'info',
+  neutral: 'dot',
 };
+
+/**
+ * The shape half of a status: full, half or empty circle, so the state reads
+ * without its colour. Drawn as SVG rather than ● ◐ ○, which every font draws
+ * at its own size and weight.
+ */
+export function StatusShape({
+  kind,
+  size = 8,
+}: {
+  kind: StatusShapeKind;
+  size?: number;
+}): ReactElement {
+  if (kind === 'info') return <Icon name="info" size={size + 4} />;
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      data-status-shape={kind}
+      width={size}
+      height={size}
+      viewBox="0 0 8 8"
+      className="shrink-0"
+    >
+      {kind === 'filled' && <circle cx="4" cy="4" r="4" fill="currentColor" />}
+      {kind === 'dot' && <circle cx="4" cy="4" r="2" fill="currentColor" />}
+      {kind === 'ring' && (
+        <circle cx="4" cy="4" r="3.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      )}
+      {kind === 'half' && (
+        <>
+          <circle cx="4" cy="4" r="3.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M4 0a4 4 0 0 1 0 8z" fill="currentColor" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 const COLOUR: Record<StatusTone, string> = {
   success: 'text-success',
@@ -37,7 +78,7 @@ export function StatusDot({
 }): ReactElement {
   return (
     <span className={`inline-flex items-center gap-1.5 text-2xs font-medium ${COLOUR[tone]}`}>
-      <span aria-hidden="true">{GLYPH[tone]}</span>
+      <StatusShape kind={SHAPE[tone]} />
       {compact ? <span className="sr-only">{label}</span> : label}
     </span>
   );

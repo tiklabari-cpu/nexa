@@ -42,6 +42,7 @@ import {
   type TemplateCategory,
 } from './templates.js';
 import type { Skill } from './types.js';
+import { Icon } from '../../components/ui/Icon.js';
 
 type GalleryCategoryFilter = TemplateCategory | 'all' | typeof IGAMING_CATEGORY;
 
@@ -283,9 +284,7 @@ export function TemplateGallery({
                       : 'border-transparent text-content-secondary hover:text-content'
                   }`}
                 >
-                  <span aria-hidden="true" className="text-content-brand">
-                    {meta.icon}
-                  </span>
+                  <Icon name={meta.icon} className="text-content-brand" />
                   <span>{t(CATEGORY_LABEL_KEYS[meta.id])}</span>
                   <span className="text-2xs text-content-tertiary">{CATEGORY_COUNTS[meta.id]}</span>
                 </button>
@@ -375,11 +374,7 @@ function TemplateRow({
       style={{ height: ROW_HEIGHT }}
       className="flex items-center gap-3 overflow-hidden border-b border-border px-1 py-2 last:border-0"
     >
-      {category && (
-        <span aria-hidden="true" className="shrink-0 text-sm text-content-brand">
-          {category.icon}
-        </span>
-      )}
+      {category && <Icon name={category.icon} className="text-content-brand" />}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
           <p className="truncate text-sm font-medium">{templateName(template, t)}</p>
